@@ -23,11 +23,11 @@ micromamba install --yes --name base --file environment.yml
 
 
 %apprun VariantTrackingPublic
-python3 $APPLIB/pull_outbreak_info_strain_data.py
+python3 $SCIF_APPLIB/pull_outbreak_info_strain_data.py
 
 
 
 %apprun VariantTrackingPublic_sciduct
-pushd $APPDATA
+pushd $SCIF_APPDATA
 mkdir -p input job output
 popd
