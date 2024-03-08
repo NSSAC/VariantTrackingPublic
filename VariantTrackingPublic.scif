@@ -13,7 +13,7 @@ dependencies:
     - pandas
     - pango_aliasor
     - scipy
-    - sklearn
+    - scikit-learn
 EOF
 micromamba install --yes --name base --file environment.yml
 
