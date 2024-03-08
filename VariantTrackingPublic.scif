@@ -1,0 +1,33 @@
+%appinstall VariantTrackingPublic
+cat << EOF > environment.yml
+name: VariantTrackingPublic
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+    - ipython
+    - matplotlib
+    - numpy
+    - pandas
+    - pango_aliasor
+    - scipy
+    - sklearn
+EOF
+micromamba install --yes --name base --file environment.yml
+
+
+%apphelp VariantTrackingPublic
+
+
+
+%apprun VariantTrackingPublic
+python3 $APPLIB/pull_outbreak_info_strain_data.py
+
+
+
+%apprun VariantTrackingPublic_sciduct
+pushd $APPDATA
+mkdir -p input job output
+popd

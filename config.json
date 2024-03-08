@@ -1,0 +1,48 @@
+{ "image_type": "apptainer+scif",
+  "apps": [
+    {
+      "name": "VariantTrackingPublic",
+      "app": "VariantTrackingPublic_sciduct",
+      "binds": {
+        "input": "/scif/data/VariantTrackingPublic_sciduct/input",
+        "job": "/scif/data/VariantTrackingPublic_sciduct/job",
+        "output": "/scif/data/VariantTrackingPublic_sciduct/output"
+      },
+      "description": "Varian Tracking",
+      "input_files": [
+      ],
+      "input_schema": {
+      },
+      "output_files": {
+        "associateJobMeta": true,
+        "isContainer": true,
+        "type": "folder",
+        "contents": [
+          {
+            "match": "${MATCH}/*.csv",
+            "type": "csv",
+            "isContainer": false
+          },
+          {
+            "match": "${MATCH}/*.html",
+            "type": "html",
+            "isContainer": false
+          }
+        ]
+      },
+      "output_schema": {
+      },
+      "resource_requirements": {
+        "cores": 8,
+        "timelimit": 1800
+      }
+    }
+  ],
+  "authors": [
+    "Bryan Lewis <brylew@virginia.edu>",
+    "Brian Klahn <briandk@virginia.edu>"
+  ],
+  "description": "VariantTrackingPublic",
+  "license": "Commercial",
+  "version": "0.1.0"
+}

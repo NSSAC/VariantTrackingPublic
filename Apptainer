@@ -1,0 +1,14 @@
+Bootstrap: docker
+From: ghcr.io/nssac/mambascif
+
+%files
+/config.json
+/scif
+/*.scif
+
+%post
+# Note: an ssh key will be needed to access any private Github repos
+scif install <(cat /*.scif) && rm -f /*.scif
+
+%runscript
+exec scif "$@"
