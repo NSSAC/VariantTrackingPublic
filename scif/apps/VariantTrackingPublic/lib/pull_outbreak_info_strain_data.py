@@ -65,12 +65,16 @@ def main():
     #instead of prefixes check for proper subsets of expansions, if they exclude them all
     voc_partition = namer.partition_focus(vocs,remove_self=False)
     #voc_dependence=namer.map_dependent(vocs)
-    with open("./query_log.txt","w") as q_log:
+
+    
+    output_dir = "output/"
+    
+    with open(output_dir+"query_log.txt","w") as q_log:
         q_log.write(json.dumps({k:",".join(v) for k,v in voc_partition.items()}, indent=4, separators=(',', ':')))
 
     results=run_spectrum(state_to_stfips)
 
-    results.to_csv("/project/nssac_covid19/COVID-19_commons/data/variants/outbreak_info_variants_states_long.csv", index=False)
+    results.to_csv(output_dir+"outbreak_info_variants_states_long.csv", index=False)
     
 """Assumes the df is one geographic surveillance bucket and all prevalences of variants will be calculated relative to that"""
 def decorate_prevalence(df):

@@ -16,6 +16,7 @@ dependencies:
     - requests
     - scipy
     - scikit-learn
+    - statsmodels
     - typer
 EOF
 micromamba install --yes --name base --file environment.yml
