@@ -26,6 +26,7 @@ micromamba install --yes --name base --file environment.yml
 
 
 %apprun VariantTrackingPublic
+mkdir -p $SCIF_APPDATA
 python3 $SCIF_APPLIB/pull_outbreak_info_strain_data.py
 
 
