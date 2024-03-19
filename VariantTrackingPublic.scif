@@ -15,6 +15,7 @@ dependencies:
     - pango_aliasor
     - scipy
     - scikit-learn
+    - typer
 EOF
 micromamba install --yes --name base --file environment.yml
 
