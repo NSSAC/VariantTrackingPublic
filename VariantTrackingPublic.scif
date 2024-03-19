@@ -13,6 +13,7 @@ dependencies:
     - numpy
     - pandas
     - pango_aliasor
+    - requests
     - scipy
     - scikit-learn
     - typer
