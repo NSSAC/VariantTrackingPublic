@@ -17,7 +17,6 @@ dependencies:
     - requests
     - scipy
     - scikit-learn
-    - sklearn
     - statsmodels
     - typer
     - warnings
