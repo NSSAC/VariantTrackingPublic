@@ -41,7 +41,7 @@ namer.enable_expansion()
 """Variant Focus Params"""
 focus_name = "Omicron"
 focus_rules = dict() # Applied before filtering of names below
-focus_names = ["B.1.1.529","BQ.1","XBB","XBB.1.5","CH.1","XBB.1.9","XBB.1.16","XBB.2.3","EG.5","FL.1.5", "BA.2.86","HK.1","HV.1","N"]
+focus_names = ["B.1.1.529","BQ.1","XBB","XBB.1.5","CH.1","XBB.1.9","XBB.1.16","XBB.2.3","EG.5","FL.1.5", "BA.2.86","HK.1","HV.1","N","JN.1","JN.1.13"]
 focus_rules=namer.partition_focus(focus_names)
 
 """Combined Lineages Params"""
@@ -71,7 +71,9 @@ all_names = ['B.1.1.7',\
         'XBB.1.5',\
         'XBB.1.9',\
         'XBB',\
-        'BA.2.86']
+        'BA.2.86',\
+        'JN.1',\
+        'JN.1.13']
 
 all_rules=namer.partition_focus(all_names)
 
@@ -134,7 +136,7 @@ def train_state_prevalence_model(data):
         
     return model
 
-def predict_variants(state, data_orig, start_at, num_days_out=60, rolling=False, variants = []):
+def predict_variants(state, data_orig, start_at, num_days_out=60, rolling=False, variants = [],):
     
     data = get_state_variants(state, data_orig, rolling=rolling)
     if variants:
@@ -157,13 +159,14 @@ def predict_variants(state, data_orig, start_at, num_days_out=60, rolling=False,
     for column in set(variant_names) - set(preds.columns):
         preds[column] = 0
     preds = preds[variant_names]
-        
+    
     return preds, data[["samples"]]
 
 def plot_variant_predictions(state, ax, data_orig, num_days_out=60, stackplot=True, rolling=False, start_at = None):
     
     if start_at is None:
-        start_at = pd.to_datetime("now", utc=True) - np.timedelta64(5, "M")
+        #start_at = pd.to_datetime("now", utc=True) - np.timedelta64(5, "M")
+        start_at = pd.to_datetime("now", utc=False) - np.timedelta64(26, "W")
     
     plot_names = data_orig.columns
     variants, samples = predict_variants(state, data_orig, start_at, num_days_out=num_days_out, rolling=rolling)
@@ -172,9 +175,9 @@ def plot_variant_predictions(state, ax, data_orig, num_days_out=60, stackplot=Tr
     past_variants = variants.loc[:last_gt]
     future_variants = variants.loc[last_gt + np.timedelta64(1, "D"):]
     if stackplot:
-        ax.set_prop_cycle(color=get_color_map("terrain", past_variants.shape[1]))
+        ax.set_prop_cycle(color=get_color_map("gist_rainbow", past_variants.shape[1]))
         ax.stackplot(past_variants.index, past_variants.T, labels=past_variants.columns)
-        ax.set_prop_cycle(color=get_color_map("terrain", past_variants.shape[1]))
+        ax.set_prop_cycle(color=get_color_map("gist_rainbow", past_variants.shape[1]))
     
         ax.stackplot(future_variants.index, future_variants.T, labels=[], alpha=0.5)
         handles, labels = ax.get_legend_handles_labels()
@@ -192,6 +195,7 @@ def plot_variant_predictions(state, ax, data_orig, num_days_out=60, stackplot=Tr
     ax.set_ylim(0,1)
     ax.set_xlim(variants.index.min(), variants.index.max())
     above_5 = "" #str(above_5).split()[0]
+    variants.to_csv(plot_path+'predicted_variants_'+state+'.csv')
     return lines, past_variants.columns, samples, above_5, variants
 
 def plot_state_variants(state, ax, data_orig, rolling=False, normalize=True, stackplot=True, start_at="2021-01-01", variant_names = None):

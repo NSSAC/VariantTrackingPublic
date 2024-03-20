@@ -15,7 +15,6 @@ dependencies:
     - pango_aliasor
     - pathlib
     - requests
-    - re
     - scipy
     - scikit-learn
     - sklearn
@@ -42,8 +41,6 @@ echo "Completed data pull"
 
 %apprun VTP_plot_strain
 python3 $SCIF_APPLIB/gisaid_style_variant_plotting.py
-
-
 
 
 %apprun VariantTrackingPublic_sciduct
