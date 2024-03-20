@@ -13,13 +13,11 @@ dependencies:
     - numpy
     - pandas
     - pango_aliasor
-    - pathlib
     - requests
     - scipy
     - scikit-learn
     - statsmodels
     - typer
-    - warnings
 EOF
 micromamba install --yes --name base --file environment.yml
 
