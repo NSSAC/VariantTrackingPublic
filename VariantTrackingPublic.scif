@@ -13,11 +13,15 @@ dependencies:
     - numpy
     - pandas
     - pango_aliasor
+    - pathlib
     - requests
+    - re
     - scipy
     - scikit-learn
+    - sklearn
     - statsmodels
     - typer
+    - warnings
 EOF
 micromamba install --yes --name base --file environment.yml
 
@@ -29,6 +33,16 @@ micromamba install --yes --name base --file environment.yml
 %apprun VariantTrackingPublic
 mkdir -p $SCIF_APPDATA
 python3 $SCIF_APPLIB/pull_outbreak_info_strain_data.py
+echo "Completed data pull"
+
+%apprun VTP_pull
+mkdir -p $SCIF_APPDATA
+python3 $SCIF_APPLIB/pull_outbreak_info_strain_data.py
+echo "Completed data pull"
+
+%apprun VTP_plot_strain
+python3 $SCIF_APPLIB/gisaid_style_variant_plotting.py
+
 
 
 
@@ -36,3 +50,5 @@ python3 $SCIF_APPLIB/pull_outbreak_info_strain_data.py
 pushd $SCIF_APPDATA
 mkdir -p input job output
 popd
+
+

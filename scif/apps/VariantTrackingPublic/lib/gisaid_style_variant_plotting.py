@@ -29,9 +29,11 @@ CONFIG PARAMS
 if len(argv) > 1:
     plot_path = argv[1]
 else:
-    plot_path = "/project/nssac_covid19/COVID-19_commons/data/variants/plots"
+    plot_path = "output/"
 
-Path(plot_path).mkdir(parents=True, exist_ok=True)
+misc_data_dir = "lib/misc_data/"
+    
+#Path(plot_path).mkdir(parents=True, exist_ok=True)
 
 namer=Aliasor()
 namer.enable_expansion()
@@ -39,7 +41,7 @@ namer.enable_expansion()
 """Variant Focus Params"""
 focus_name = "Omicron"
 focus_rules = dict() # Applied before filtering of names below
-focus_names = ["B.1.1.529","BQ.1","XBB","XBB.1.5","CH.1","XBB.1.9","XBB.1.16","XBB.2.3","EG.5","FL.1.5", "BA.2.86","HK.1","HV.1"]
+focus_names = ["B.1.1.529","BQ.1","XBB","XBB.1.5","CH.1","XBB.1.9","XBB.1.16","XBB.2.3","EG.5","FL.1.5", "BA.2.86","HK.1","HV.1","N"]
 focus_rules=namer.partition_focus(focus_names)
 
 """Combined Lineages Params"""
@@ -226,10 +228,9 @@ def get_color_map(name, number):
     return tab_variant_colors
 
 def get_us_grid():
-    stat_notes = "/project/nssac_covid19/COVID-19_commons/2019-nCoV_stat-analyses/notebooks/"
-    state_hhs = pd.read_csv(stat_notes+'../misc_data/state_hhs_map.csv',usecols=[0,1,2,3],names=['sFIPS','HHS','state','StateName'],dtype=str)
+    state_hhs = pd.read_csv(misc_data_dir+'state_hhs_map.csv',usecols=[0,1,2,3],names=['sFIPS','HHS','state','StateName'],dtype=str)
     state_hhs['HHS'] = state_hhs.HHS.apply(lambda x: 'HHS Region {}'.format(x))
-    us_df = pd.read_csv(stat_notes+'../misc_data/us_subplot_grid.csv')
+    us_df = pd.read_csv(misc_data_dir+'us_subplot_grid.csv')
     
     return us_df
 
