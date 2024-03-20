@@ -25,7 +25,6 @@ micromamba install --yes --name base --file environment.yml
 %apphelp VariantTrackingPublic
 
 
-
 %apprun VariantTrackingPublic
 mkdir -p $SCIF_APPDATA
 python3 $SCIF_APPLIB/pull_outbreak_info_strain_data.py
@@ -36,8 +35,15 @@ mkdir -p $SCIF_APPDATA
 python3 $SCIF_APPLIB/pull_outbreak_info_strain_data.py
 echo "Completed data pull"
 
-%apprun VTP_plot_strain
+%apprun VTP_plot_variant
+mkdir -p $SCIF_APPDATA
 python3 $SCIF_APPLIB/gisaid_style_variant_plotting.py
+echo "Completed variant plots"
+
+%apprun VTP_plot_strain
+mkdir -p $SCIF_APPDATA
+python3 $SCIF_APPLIB/plot_outbreak_strains.py
+echo "Completed strain plots"
 
 
 %apprun VariantTrackingPublic_sciduct
