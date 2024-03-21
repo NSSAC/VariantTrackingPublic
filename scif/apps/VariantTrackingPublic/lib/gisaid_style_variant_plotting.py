@@ -25,6 +25,8 @@ from pathlib import Path
 CONFIG PARAMS
 """
 
+env = os.environ
+
 ##  Set directory for plots
 if len(argv) > 1:
     plot_path = argv[1]
@@ -32,6 +34,11 @@ else:
     plot_path = "output/"
 
 misc_data_dir = "lib/misc_data/"
+
+if "SCIF_DATA" in env.keys():
+    print("Found shared data dir:",env['SCIF_DATA']) 
+    
+data_dir = "output"
     
 #Path(plot_path).mkdir(parents=True, exist_ok=True)
 
@@ -251,7 +258,9 @@ def plot_gt(stackplot, rolling, data, name):
     if name in ["Combined", "All"]:
         start_at = "2021-01-01"
     else:
-        start_at = pd.to_datetime("now") - np.timedelta64(5, "M")
+        #start_at = pd.to_datetime("now") - np.timedelta64(5, "M")
+        start_at = pd.to_datetime("now", utc=False) - np.timedelta64(26, "W")
+
 
     us_ax = fig.add_subplot(gs[0:2, 7:9])
     plot_state_variants("US", us_ax, data, stackplot=stackplot, rolling=rolling, start_at=start_at)
@@ -413,7 +422,9 @@ def aggregate_with_aliases(aliases, names):
     data = data[names_in_col + ["other"]]
     
     return data
-state_to_stfips_path ="/project/nssac_covid19/COVID-19_commons/2019-nCoV_stat-analyses/misc_data/stfips_to_state.csv"
+
+
+state_to_stfips_path = misc_data_dir + "stfips_to_state.csv"
 state_to_stfips_df = pd.read_csv(state_to_stfips_path, header=None, dtype={"2":str})
 state_to_stfips_df[2] = state_to_stfips_df[2].astype(str).str.zfill(2)
 state_to_stfips = state_to_stfips_df.set_index(0)[2].to_dict()
@@ -422,7 +433,7 @@ state_to_state_abbr = state_to_stfips_df.set_index(0)[1].to_dict()
 stfips_to_state_abbr = state_to_stfips_df.set_index(2)[1].to_dict()
 abbr_to_stfips = state_to_stfips_df.set_index(1)[2].to_dict()
 
-path = "/project/nssac_covid19/COVID-19_commons/data/variants/outbreak_info_variants_states_long.csv"
+path = data_dir +"outbreak_info_variants_states_long.csv"
 variants = pd.read_csv(path, dtype={"fips":str}, parse_dates=["date"])
 other_count = variants.pivot_table(index=["date","fips"], columns = "lineage", values="total_count", aggfunc = np.mean)
 variants = variants.pivot_table(index=["fips","date"], columns = "lineage", values="lineage_count", aggfunc = np.mean).fillna(0).sort_index()
@@ -432,9 +443,9 @@ focused_variants = aggregate_with_aliases(focus_rules, focus_names)
 combined_variants = aggregate_with_aliases(combined_rules, combined_names)
 all_variants = aggregate_with_aliases(all_rules, all_names)
 
-focused_variants.reset_index().to_csv("/project/nssac_covid19/COVID-19_commons/data/variantsfocused_variants.csv", index=False)
-combined_variants.reset_index().to_csv("/project/nssac_covid19/COVID-19_commons/data/variants/combined_variants.csv", index=False)
-all_variants.reset_index().to_csv("/project/nssac_covid19/COVID-19_commons/data/variants/all_variants.csv", index=False)
+focused_variants.reset_index().to_csv(data_dir + "variantsfocused_variants.csv", index=False)
+combined_variants.reset_index().to_csv(data_dir + "combined_variants.csv", index=False)
+all_variants.reset_index().to_csv(data_dir + "/all_variants.csv", index=False)
 
 
 named_data = {focus_name:focused_variants, "Combined":combined_variants, "All":all_variants}

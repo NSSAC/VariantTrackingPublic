@@ -11,6 +11,7 @@ dependencies:
     - ipython
     - matplotlib
     - numpy
+    - os
     - pandas
     - pango_aliasor
     - requests
@@ -37,7 +38,8 @@ echo "Completed data pull"
 
 %apprun VTP_plot_variant
 mkdir -p $SCIF_APPDATA
-python3 $SCIF_APPLIB/gisaid_style_variant_plotting.py
+## use the VariantTrackingPublic binded in dir for file access
+python3 $SCIF_APPLIB_VariantTrackingPublic/gisaid_style_variant_plotting.py
 echo "Completed variant plots"
 
 %apprun VTP_plot_strain
