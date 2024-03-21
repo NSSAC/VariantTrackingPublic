@@ -37,8 +37,10 @@ misc_data_dir = "lib/misc_data/"
 
 if "SCIF_DATA" in env.keys():
     print("Found shared data dir:",env['SCIF_DATA']) 
-    
-data_dir = "output"
+    data_dir = env['SCIF_DATA']
+    plot_path = env['SCIF_DATA']
+else:
+    data_dir = "output"
     
 #Path(plot_path).mkdir(parents=True, exist_ok=True)
 
