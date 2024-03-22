@@ -38,7 +38,7 @@ echo "Completed data pull"
 %apprun VTP_plot_variant
 mkdir -p $SCIF_APPDATA
 ## use the VariantTrackingPublic binded in dir for file access
-python3 $SCIF_APPLIB_VariantTrackingPublic/gisaid_style_variant_plotting.py
+python3 $SCIF_APPLIB/gisaid_style_variant_plotting.py
 echo "Completed variant plots"
 
 ## %app VTP_pull_and_plot
