@@ -9,6 +9,7 @@ import matplotlib
 import matplotlib.cm as mplcm
 import matplotlib.colors as colors
 import re
+import os
 from scipy.signal import savgol_filter
 from math import ceil, floor
 from sklearn.linear_model import LogisticRegression
@@ -33,15 +34,16 @@ if len(argv) > 1:
 else:
     plot_path = "output/"
 
-misc_data_dir = "lib/misc_data/"
+
 
 if "SCIF_DATA" in env.keys():
     print("Found shared data dir:",env['SCIF_DATA']) 
-    data_dir = env['SCIF_DATA']
-    plot_path = env['SCIF_DATA']
+    data_dir = env['SCIF_DATA']+"/"
+    plot_path = env['SCIF_DATA']+"/"
 else:
     data_dir = "output"
-    
+
+misc_data_dir = data_dir + "/misc_data/"
 #Path(plot_path).mkdir(parents=True, exist_ok=True)
 
 namer=Aliasor()
@@ -435,7 +437,7 @@ state_to_state_abbr = state_to_stfips_df.set_index(0)[1].to_dict()
 stfips_to_state_abbr = state_to_stfips_df.set_index(2)[1].to_dict()
 abbr_to_stfips = state_to_stfips_df.set_index(1)[2].to_dict()
 
-path = data_dir +"outbreak_info_variants_states_long.csv"
+path = data_dir +"/outbreak_info_variants_states_long.csv"
 variants = pd.read_csv(path, dtype={"fips":str}, parse_dates=["date"])
 other_count = variants.pivot_table(index=["date","fips"], columns = "lineage", values="total_count", aggfunc = np.mean)
 variants = variants.pivot_table(index=["fips","date"], columns = "lineage", values="lineage_count", aggfunc = np.mean).fillna(0).sort_index()
@@ -445,8 +447,8 @@ focused_variants = aggregate_with_aliases(focus_rules, focus_names)
 combined_variants = aggregate_with_aliases(combined_rules, combined_names)
 all_variants = aggregate_with_aliases(all_rules, all_names)
 
-focused_variants.reset_index().to_csv(data_dir + "variantsfocused_variants.csv", index=False)
-combined_variants.reset_index().to_csv(data_dir + "combined_variants.csv", index=False)
+focused_variants.reset_index().to_csv(data_dir + "/variantsfocused_variants.csv", index=False)
+combined_variants.reset_index().to_csv(data_dir + "/combined_variants.csv", index=False)
 all_variants.reset_index().to_csv(data_dir + "/all_variants.csv", index=False)
 
 
