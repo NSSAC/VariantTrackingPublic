@@ -295,7 +295,9 @@ def plot_gt(stackplot, rolling, data, name):
                 ax.get_legend().remove()
 
     fig.autofmt_xdate()
-    fig.legend(h1[::-1], l1[::-1], bbox_to_anchor=(0.45, 1), fontsize=32)
+    # fig.legend(h1[::-1], l1[::-1], bbox_to_anchor=(0.45, 1), fontsize=32)
+    fig.legend(h1[::-1], l1[::-1], loc='center left'), fontsize=32)
+    
     plt.tight_layout()
 #     plt.savefig(f"output/voc_prevalence_proportions_ground_truth_{stackplot_str}{combine_str}.png", dpi=100, bbox_inches="tight", facecolor="white")
     plt.savefig(f"{plot_path}/voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png", dpi=100, bbox_inches="tight", facecolor="white")
