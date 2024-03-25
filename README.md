@@ -7,8 +7,7 @@ forecasts on future variant prevalences are produced
 ### Situational Updates
 Visualizations and summarized data are produced that report on the current state of publicly reported data.  These visualizations are done at the whole contry level,
 as well as at a state level.  Both line plots as well as normalized stackplots are currently implemented
-![download](https://github.com/NSSAC/VariantTrackingPublic/assets/1503504/9a59fdb6-75c9-4b84-9268-36ad1b897ad4)
-
+![download](https://github.com/NSSAC/VariantTrackingPublic/assets/1503504/667cf91b-b734-4c98-8330-43ac8013d96c)
 
 ![download](https://github.com/NSSAC/VariantTrackingPublic/assets/1503504/e570bbea-2381-4064-b991-fa172ea3362c)
 
