@@ -40,10 +40,10 @@ mkdir -p $SCIF_APPDATA
 python3 $SCIF_APPLIB/gisaid_style_variant_plotting.py
 echo "Completed variant plots"
 
-%app VTP_pull_and_plot
-exec scif run VTP_pull
+%apprun VTP_pull_and_plot
+scif run VTP_pull
 echo "Pulled the data"
-exec scif run VTP_plot_variant
+scif run VTP_plot_variant
 echo "Plotted the Variants"
 
 %apprun VTP_plot_strain
