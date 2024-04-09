@@ -3,25 +3,16 @@
 
 import pandas as pd
 import numpy as np
-import sklearn as sk
 from matplotlib import pyplot as plt
-import matplotlib
 import matplotlib.cm as mplcm
 import matplotlib.colors as colors
 import re
 import os
 from scipy.signal import savgol_filter
-from math import ceil, floor
+from math import floor
 from sklearn.linear_model import LogisticRegression
 from pathlib import Path
-from scipy.optimize import curve_fit
-from scipy.optimize import differential_evolution
-import warnings
-from statsmodels.stats.proportion import proportion_confint
-import requests, json, time
 from pango_aliasor.aliasor import Aliasor
-from sys import argv
-from pathlib import Path
 """
 CONFIG PARAMS
 """
@@ -48,15 +39,15 @@ focus_names = ["B.1.1.529","BQ.1","XBB","XBB.1.5","CH.1","XBB.1.9","XBB.1.16","X
 focus_rules=namer.partition_focus(focus_names)
 
 """Combined Lineages Params"""
-#combined_rules = {"AY.*":"B.1.617", "B.1.617.*":"B.1.617", "42[79]":"42X", "\.[12]$":"", "BA.*":"B.1.1.529", "P":"P.1"}
+
 combined_rules=dict()
 combined_names = ['B.1.1.529', 'B.1.1.7', 'B.1.617', 'B.1.621', 'P.1', 'XBB']
 combined_rules=namer.partition_focus(combined_names)
 
 """All Lineages Params"""
-#all_rules = {"AY\.3.*":"AY.3", "AY\.4.*":"AY.4", "AY\.[1256789].*":"AY.other"}
+
 all_rules=dict()
-#all_names = ["BA.1", "BA.1.1", "BA.2","BA.4","BA.5","BA.2.12.1", "B.1.1.529", 'AY.3', 'AY.4', 'AY.other', 'B.1.1.7', 'B.1.351', 'B.1.427', 'B.1.429', 'B.1.526', 'B.1.617.1', 'B.1.617.2', 'B.1.621', 'C.37', 'P.1']
+
 all_names = ['B.1.1.7',\
         'BA.1',\
         'BA.2',\
@@ -153,7 +144,6 @@ def plot_variant_predictions(state, ax, data_orig, num_days_out=60, stackplot=Tr
         #start_at = pd.to_datetime("now", utc=True) - np.timedelta64(5, "M")
         start_at = pd.to_datetime("now", utc=False) - np.timedelta64(26, "W")
     
-    plot_names = data_orig.columns
     variants, samples = predict_variants(state, data_orig, start_at, num_days_out=num_days_out, rolling=rolling)
 
     last_gt = (variants.index.max() - np.timedelta64(num_days_out, "D"))
