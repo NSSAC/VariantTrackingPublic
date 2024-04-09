@@ -35,39 +35,61 @@ namer.enable_expansion()
 """Variant Focus Params"""
 focus_name = "Omicron"
 focus_rules = dict() # Applied before filtering of names below
-focus_names = ["B.1.1.529","BQ.1","XBB","XBB.1.5","CH.1","XBB.1.9","XBB.1.16","XBB.2.3","EG.5","FL.1.5", "BA.2.86","HK.1","HV.1","N","JN.1","JN.1.13"]
+focus_names = (
+    "B.1.1.529",
+    "BQ.1","XBB",
+    "XBB.1.5",
+    "CH.1",
+    "XBB.1.9",
+    "XBB.1.16",
+    "XBB.2.3",
+    "EG.5",
+    "FL.1.5",
+    "BA.2.86",
+    "HK.1",
+    "HV.1",
+    "N",
+    "JN.1",
+    "JN.1.13",
+    )
 focus_rules=namer.partition_focus(focus_names)
 
 """Combined Lineages Params"""
-
 combined_rules=dict()
-combined_names = ['B.1.1.529', 'B.1.1.7', 'B.1.617', 'B.1.621', 'P.1', 'XBB']
+combined_names = (
+    'B.1.1.529',
+    'B.1.1.7',
+    'B.1.617',
+    'B.1.621',
+    'P.1',
+    'XBB',
+    )
 combined_rules=namer.partition_focus(combined_names)
 
 """All Lineages Params"""
-
 all_rules=dict()
-
-all_names = ['B.1.1.7',\
-        'BA.1',\
-        'BA.2',\
-        'BA.2.12.1',\
-        'BA.4',\
-        'BA.4.6',\
-        'BA.5',\
-        'BA.2.75',\
-        'BF.7',\
-        'B.1.1.529',\
-        'B.1.617',\
-        'BQ.1',\
-        'BN.1',\
-        'XBB.1.16',\
-        'XBB.1.5',\
-        'XBB.1.9',\
-        'XBB',\
-        'BA.2.86',\
-        'JN.1',\
-        'JN.1.13']
+all_names = (
+    'B.1.1.7',
+    'BA.1',
+    'BA.2',
+    'BA.2.12.1',
+    'BA.4',
+    'BA.4.6',
+    'BA.5',
+    'BA.2.75',
+    'BF.7',
+    'B.1.1.529',
+    'B.1.617',
+    'BQ.1',
+    'BN.1',
+    'XBB.1.16',
+    'XBB.1.5',
+    'XBB.1.9',
+    'XBB',
+    'BA.2.86',
+    'JN.1',
+    'JN.1.13',
+    )
 
 all_rules=namer.partition_focus(all_names)
     
@@ -263,7 +285,6 @@ def plot_gt(stackplot, rolling, data, name):
     fig.legend(h1[::-1], l1[::-1], loc='center left', fontsize=32)
     
     plt.tight_layout()
-#     plt.savefig(f"output/voc_prevalence_proportions_ground_truth_{stackplot_str}{combine_str}.png", dpi=100, bbox_inches="tight", facecolor="white")
     plt.savefig(f"{plot_path}/voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png", dpi=100, bbox_inches="tight", facecolor="white")
     plt.close()
     
