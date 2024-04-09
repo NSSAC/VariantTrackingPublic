@@ -18,6 +18,7 @@ dependencies:
     - scikit-learn
     - statsmodels
     - typer
+    - typer-config
 EOF
 micromamba install --yes --name base --file environment.yml
 
