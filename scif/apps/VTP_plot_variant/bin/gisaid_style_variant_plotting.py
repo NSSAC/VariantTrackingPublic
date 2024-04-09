@@ -28,14 +28,6 @@ CONFIG PARAMS
 
 env = os.environ
 
-##  Set directory for plots
-if len(argv) > 1:
-    plot_path = argv[1]
-else:
-    plot_path = "output/"
-
-
-
 if "SCIF_DATA" in env.keys():
     print("Found shared data dir:",env['SCIF_DATA']) 
     data_dir = env['SCIF_DATA']+"/"
@@ -416,10 +408,8 @@ state_to_stfips_path = misc_data_dir + "stfips_to_state.csv"
 state_to_stfips_df = pd.read_csv(state_to_stfips_path, header=None, dtype={"2":str})
 state_to_stfips_df[2] = state_to_stfips_df[2].astype(str).str.zfill(2)
 state_to_stfips = state_to_stfips_df.set_index(0)[2].to_dict()
-state_to_stfips = state_to_stfips_df.set_index(0)[2].to_dict()
 state_to_state_abbr = state_to_stfips_df.set_index(0)[1].to_dict()
 stfips_to_state_abbr = state_to_stfips_df.set_index(2)[1].to_dict()
-abbr_to_stfips = state_to_stfips_df.set_index(1)[2].to_dict()
 
 path = data_dir +"/outbreak_info_variants_states_long.csv"
 variants = pd.read_csv(path, dtype={"fips":str}, parse_dates=["date"])
