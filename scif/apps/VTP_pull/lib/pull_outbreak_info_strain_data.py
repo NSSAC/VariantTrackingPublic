@@ -15,37 +15,11 @@ from statsmodels.stats.proportion import proportion_confint
 
 from pango_aliasor.aliasor import Aliasor
 
-### VOCs for Omicron updated by Bryan on Sept 8th using "editors choice" from: https://cov-spectrum.org/explore/United%20States/AllSamples/Past6M
 def main():
-    vocs = ['B.1.1.7',\
-            'BA.1',\
-            'BA.1.1',\
-            'BA.2',\
-            'BA.2.12.1',\
-            'BA.4',\
-            'BA.4.1',\
-            'BA.4.6',\
-            'BA.5',\
-            'BA.5.1',\
-            'BA.5.2',\
-            'BA.5.2.1',\
-            'BA.2.75',\
-            'BA.2.75.1',\
-            'BA.2.75.2',\
-            'BF.7',\
-            'B.1.1.529',\
-            'B.1.351',\
-            'P.1',\
-            'B.1.617.1',\
-            'B.1.617.2',\
-            'B.1.617.3',\
-            'B.1.621',\
-            'CA.1',\
-            'BQ.1.1',\
-            'BN.1',\
-            'XBB']
     """
-    dict = tribble(~"API Field", ~Documentation,
+    VOCs for Omicron updated by Bryan on Sept 8th using "editors choice" from: https://cov-spectrum.org/explore/United%20States/AllSamples/Past6M
+
+        dict = tribble(~"API Field", ~Documentation,
                     "date", "Sequence collection date, in YYYY-MM-DD format",
                     "lineage", "Pango lineage",
                     "lineage_count", "Total number of samples on a given day assigned to the Pango lineage",
@@ -59,7 +33,35 @@ def main():
                     "total_count_rolling", "7 day rolling average of total samples sequenced on that day"
                     )
     """
-
+    vocs = (
+        'B.1.1.7',
+        'BA.1',
+        'BA.1.1',
+        'BA.2',
+        'BA.2.12.1',
+        'BA.4',
+        'BA.4.1',
+        'BA.4.6',
+        'BA.5',
+        'BA.5.1',
+        'BA.5.2',
+        'BA.5.2.1',
+        'BA.2.75',
+        'BA.2.75.1',
+        'BA.2.75.2',
+        'BF.7',
+        'B.1.1.529',
+        'B.1.351',
+        'P.1',
+        'B.1.617.1',
+        'B.1.617.2',
+        'B.1.617.3',
+        'B.1.621',
+        'CA.1',
+        'BQ.1.1',
+        'BN.1',
+        'XBB',
+        )
 
     namer=Aliasor()
     namer.enable_expansion()
@@ -237,11 +239,13 @@ stfips_to_state_abbr = state_to_stfips_df.set_index(2)[1].to_dict()
 abbr_to_stfips = state_to_stfips_df.set_index(1)[2].to_dict()
 
 
-states = ['US', '01', '02', '04', '05', '06', '08', '09', '10', '11', '12', '13', '15',\
-       '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27',\
-       '28', '29', '30', '31', '32', '33', '34', '35', '36', '37', '38', '39',\
-       '40', '41', '42', '44', '45', '46', '47', '48', '49', '50', '51', '53',\
-       '54', '55', '56', '66', '69', '72', '78']
+states = (
+    'US', '01', '02', '04', '05', '06', '08', '09', '10', '11', '12', '13',
+    '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26',
+    '27', '28', '29', '30', '31', '32', '33', '34', '35', '36', '37', '38',
+    '39', '40', '41', '42', '44', '45', '46', '47', '48', '49', '50', '51',
+    '53', '54', '55', '56', '66', '69', '72', '78',
+    )
 
 #take a dictionary of {alias:[other names]} and change the lineage names so that prevalences and uncertainties can be recalculated
 def alias_namespace(df, alias_dict):
