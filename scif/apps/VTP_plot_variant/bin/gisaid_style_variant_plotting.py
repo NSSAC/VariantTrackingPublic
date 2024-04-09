@@ -87,24 +87,6 @@ all_names = ['B.1.1.7',\
         'JN.1.13']
 
 all_rules=namer.partition_focus(all_names)
-
-def convert_state_stfips(state):
-    try:
-        return state_to_stfips[state]
-    except:
-        return np.nan
-    
-def convert_abbr_stfips(abbr):
-    try:
-        return abbr_to_stfips[abbr]
-    except:
-        return np.nan
-        
-def convert_accession_epi(accession):
-    try:
-        return accession_to_epi[accession]
-    except:
-        return np.nan
     
 def get_state_variants(state, data_orig, rolling=False, normalize=True):
     
