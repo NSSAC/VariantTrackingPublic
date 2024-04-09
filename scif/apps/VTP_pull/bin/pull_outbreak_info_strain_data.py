@@ -15,19 +15,12 @@ from statsmodels.stats.proportion import proportion_confint
 from pango_aliasor.aliasor import Aliasor
 
 from pathlib import Path
-
+from functools import cache
 import typer
 from typing_extensions import Annotated
 from typer_config import use_json_config
 
 app = typer.Typer()
-
-state_to_stfips_path ="/project/nssac_covid19/COVID-19_commons/2019-nCoV_stat-analyses/misc_data/stfips_to_state.csv"
-state_to_stfips_df = pd.read_csv(state_to_stfips_path, header=None, dtype={"2":str})
-state_to_stfips_df[2] = state_to_stfips_df[2].astype(str).str.zfill(2)
-state_to_stfips = state_to_stfips_df.set_index(0)[2].to_dict()
-state_to_state_abbr = state_to_stfips_df.set_index(0)[1].to_dict()
-stfips_to_state_abbr = state_to_stfips_df.set_index(2)[1].to_dict()
 
 states = (
     'US', '01', '02', '04', '05', '06', '08', '09', '10', '11', '12', '13',
@@ -36,6 +29,20 @@ states = (
     '39', '40', '41', '42', '44', '45', '46', '47', '48', '49', '50', '51',
     '53', '54', '55', '56', '66', '69', '72', '78',
     )
+
+@cache
+def proc_state_lookup(data_path="../../State_ST_fips.csv"):
+    """
+    Create some useful lookup dictionaries from a data csv with . . .
+    State,ST,fips
+    """
+    state_to_stfips_df = pd.read_csv(data_path, header=None, dtype={"2":str})
+    state_to_stfips_df[2] = state_to_stfips_df[2].astype(str).str.zfill(2)
+    state_to_stfips = state_to_stfips_df.set_index(0)[2].to_dict()
+    state_to_state_abbr = state_to_stfips_df.set_index(0)[1].to_dict()
+    stfips_to_state_abbr = state_to_stfips_df.set_index(2)[1].to_dict()
+    return state_to_stfips, state_to_state_abbr, stfips_to_state_abbr
+
 
 def decorate_prevalence(df):
     """
@@ -127,6 +134,8 @@ def get_state_time_series_outbreakinfo(state, represent, strain="B.1.617.2"):
     headers = {"Accept": "application/json, text/plain, */*", 
            "Accept-Encoding": "gzip, deflate, br",
            "authorization": "Bearer 0ed52bbfb6c79d1fd8e9c6f267f9b6311c885a4c4c6f037d6ab7b3a40d586ad0"}
+
+    _, state_to_state_abbr, stfips_to_state_abbr = proc_state_lookup()
 
     if state in ["United States", "US", "USA", "ALL"]:
         form_data = {"pangolin_lineage":  strains_query,"location_id": "USA","cumulative": "false"}
@@ -240,6 +249,7 @@ def run_outbreak(states):
 @app.command()
 @use_json_config()
 def main(
+    st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = "../../State_ST_fips.csv",
     outdir: Annotated[str, typer.Option(help="output directory")] = "output"
     ):
     """
@@ -301,6 +311,8 @@ def main(
 
     query_log_path = outdir_path / "query_log.txt"
     query_log_path.open("w").write(json.dumps({k:",".join(v) for k,v in voc_partition.items()}, indent=4, separators=(',', ':')))
+
+    state_to_stfips, _, _ = proc_state_lookup(st_lookup_csv)
 
     results=run_spectrum(state_to_stfips)
     csv_path = outdir_path / "outbreak_info_variants_states_long.csv"
