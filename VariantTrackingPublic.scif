@@ -12,7 +12,7 @@ dependencies:
     - matplotlib
     - numpy
     - pandas
-    - pango_aliasor
+    - pango_aliasor @ git+https://github.com/aswarren/pango_aliasor.git
     - requests
     - scipy
     - scikit-learn
