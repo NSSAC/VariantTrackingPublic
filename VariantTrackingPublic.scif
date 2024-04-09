@@ -36,7 +36,7 @@ chmod -R +x $SCIF_APPBIN
 
 %apprun VTP_pull
 mkdir -p $SCIF_APPDATA
-pull_outbreak_info_strain_data.py
+pull_outbreak_info_strain_data.py --outdir $SCIF_APPDATA
 echo "Completed data pull"
 
 %appinstall VTP_plot_variant

@@ -5,7 +5,6 @@ import pandas as pd
 import numpy as np
 import requests
 import json
-import os
 import time
 
 from sys import stderr
@@ -15,7 +14,19 @@ from statsmodels.stats.proportion import proportion_confint
 
 from pango_aliasor.aliasor import Aliasor
 
-def main():
+from pathlib import Path
+
+import typer
+from typing_extensions import Annotated
+from typer_config import use_json_config
+
+app = typer.Typer()
+
+@app.command()
+@use_json_config()
+def main(
+    outdir: Annotated[str, typer.Option(help="output directory")] = "output"
+    ):
     """
     VOCs for Omicron updated by Bryan on Sept 8th using "editors choice" from: https://cov-spectrum.org/explore/United%20States/AllSamples/Past6M
 
@@ -70,26 +81,21 @@ def main():
     voc_partition = namer.partition_focus(vocs,remove_self=False)
     #voc_dependence=namer.map_dependent(vocs)
 
-    env = os.environ
-    if "SCIF_DATA" in env.keys():
-        print("Found shared data dir:",env['SCIF_DATA']) 
-        data_dir = env['SCIF_DATA']+"/"
-        plot_path = env['SCIF_DATA']+"/"
-    else:
-        data_dir = "output/"
+    outdir_path = Path(outdir)
+    outdir_path.mkdir(exist_ok=True, parents=True)
     
-    
-    #output_dir = "output/"
-    
-    with open(data_dir+"query_log.txt","w") as q_log:
-        q_log.write(json.dumps({k:",".join(v) for k,v in voc_partition.items()}, indent=4, separators=(',', ':')))
+    query_log_path = outdir_path / "query_log.txt"
+    query_log_path.open("w").write(json.dumps({k:",".join(v) for k,v in voc_partition.items()}, indent=4, separators=(',', ':')))
 
     results=run_spectrum(state_to_stfips)
+    csv_path = outdir_path / "outbreak_info_variants_states_long.csv"
 
-    results.to_csv(data_dir+"outbreak_info_variants_states_long.csv", index=False)
+    results.to_csv(str(csv_path), index=False)
     
-"""Assumes the df is one geographic surveillance bucket and all prevalences of variants will be calculated relative to that"""
 def decorate_prevalence(df):
+    """
+    Assumes the df is one geographic surveillance bucket and all prevalences of variants will be calculated relative to that
+    """
     #get the daily fraction just for fun / sanity check
     day_counts=df.pivot_table(index=["date"], columns = "lineage", values = "lineage_count", aggfunc=sum).fillna(0)
     day_prev = (day_counts.T / day_counts.sum(axis=1))
@@ -112,8 +118,10 @@ def decorate_prevalence(df):
     df["proportion_ci_lower"], df["proportion_ci_upper"] = zip(*ci_list)
     return df
 
-"""Get aggregate variant information per state"""
 def get_state_time_series_spectrum(division):
+    """
+    Get aggregate variant information per state
+    """
 #     print(state, strain)
     time.sleep(2)
     base_url = "https://lapis.cov-spectrum.org/gisaid/v2/sample/aggregated"
@@ -247,8 +255,10 @@ states = (
     '53', '54', '55', '56', '66', '69', '72', '78',
     )
 
-#take a dictionary of {alias:[other names]} and change the lineage names so that prevalences and uncertainties can be recalculated
 def alias_namespace(df, alias_dict):
+    """
+    take a dictionary of {alias:[other names]} and change the lineage names so that prevalences and uncertainties can be recalculated
+    """
     other_test=set([j for i in alias_dict.values() for j in i]+list(alias_dict.keys()))
     df.loc[~df["lineage"].isin(other_test),"lineage"]="Other"
     for k,v in alias_dict.items():
@@ -309,4 +319,4 @@ def run_outbreak(states):
         dfs.append(data)"""
 
 if __name__ == "__main__":
-    main()
+    app()
