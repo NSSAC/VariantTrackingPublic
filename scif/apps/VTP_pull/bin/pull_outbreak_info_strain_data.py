@@ -22,76 +22,21 @@ from typer_config import use_json_config
 
 app = typer.Typer()
 
-@app.command()
-@use_json_config()
-def main(
-    outdir: Annotated[str, typer.Option(help="output directory")] = "output"
-    ):
-    """
-    VOCs for Omicron updated by Bryan on Sept 8th using "editors choice" from: https://cov-spectrum.org/explore/United%20States/AllSamples/Past6M
+state_to_stfips_path ="/project/nssac_covid19/COVID-19_commons/2019-nCoV_stat-analyses/misc_data/stfips_to_state.csv"
+state_to_stfips_df = pd.read_csv(state_to_stfips_path, header=None, dtype={"2":str})
+state_to_stfips_df[2] = state_to_stfips_df[2].astype(str).str.zfill(2)
+state_to_stfips = state_to_stfips_df.set_index(0)[2].to_dict()
+state_to_state_abbr = state_to_stfips_df.set_index(0)[1].to_dict()
+stfips_to_state_abbr = state_to_stfips_df.set_index(2)[1].to_dict()
 
-        dict = tribble(~"API Field", ~Documentation,
-                    "date", "Sequence collection date, in YYYY-MM-DD format",
-                    "lineage", "Pango lineage",
-                    "lineage_count", "Total number of samples on a given day assigned to the Pango lineage",
-                    "lineage_count_rolling", "7 day rolling average of samples assigned to the Pango lineage on that day",
-                    "prevalence", "Estimated prevalence of the variant on that day",
-                    "prevalence_rolling", "7 day rolling average estimate of prevalence of the variant on that day",
-                    "proportion", "Estimated prevalence of a variant: lineage_count_rolling / total_count_rolling",
-                    "proportion_ci_lower", "95% confidence interval lower bound of estimated prevalence of a variant, calculated using Jeffrey's interval",
-                    "proportion_ci_upper", "95% confidence interval upper bound of estimated prevalence of a variant, calculated using Jeffrey's interval",
-                    "total_count", "Total number of samples sequenced on a given day",
-                    "total_count_rolling", "7 day rolling average of total samples sequenced on that day"
-                    )
-    """
-    vocs = (
-        'B.1.1.7',
-        'BA.1',
-        'BA.1.1',
-        'BA.2',
-        'BA.2.12.1',
-        'BA.4',
-        'BA.4.1',
-        'BA.4.6',
-        'BA.5',
-        'BA.5.1',
-        'BA.5.2',
-        'BA.5.2.1',
-        'BA.2.75',
-        'BA.2.75.1',
-        'BA.2.75.2',
-        'BF.7',
-        'B.1.1.529',
-        'B.1.351',
-        'P.1',
-        'B.1.617.1',
-        'B.1.617.2',
-        'B.1.617.3',
-        'B.1.621',
-        'CA.1',
-        'BQ.1.1',
-        'BN.1',
-        'XBB',
-        )
+states = (
+    'US', '01', '02', '04', '05', '06', '08', '09', '10', '11', '12', '13',
+    '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26',
+    '27', '28', '29', '30', '31', '32', '33', '34', '35', '36', '37', '38',
+    '39', '40', '41', '42', '44', '45', '46', '47', '48', '49', '50', '51',
+    '53', '54', '55', '56', '66', '69', '72', '78',
+    )
 
-    namer=Aliasor()
-    namer.enable_expansion()
-
-    #instead of prefixes check for proper subsets of expansions, if they exclude them all
-    voc_partition = namer.partition_focus(vocs,remove_self=False)
-    #voc_dependence=namer.map_dependent(vocs)
-
-    outdir_path = Path(outdir)
-    outdir_path.mkdir(exist_ok=True, parents=True)
-    
-    query_log_path = outdir_path / "query_log.txt"
-    query_log_path.open("w").write(json.dumps({k:",".join(v) for k,v in voc_partition.items()}, indent=4, separators=(',', ':')))
-
-    results=run_spectrum(state_to_stfips)
-    csv_path = outdir_path / "outbreak_info_variants_states_long.csv"
-
-    results.to_csv(str(csv_path), index=False)
-    
 def decorate_prevalence(df):
     """
     Assumes the df is one geographic surveillance bucket and all prevalences of variants will be calculated relative to that
@@ -236,24 +181,6 @@ def get_state_time_series_outbreakinfo(state, represent, strain="B.1.617.2"):
         raise ValueError(E)
     
     return result
-    
-state_to_stfips_path ="/project/nssac_covid19/COVID-19_commons/2019-nCoV_stat-analyses/misc_data/stfips_to_state.csv"
-state_to_stfips_df = pd.read_csv(state_to_stfips_path, header=None, dtype={"2":str})
-state_to_stfips_df[2] = state_to_stfips_df[2].astype(str).str.zfill(2)
-state_to_stfips = state_to_stfips_df.set_index(0)[2].to_dict()
-state_to_stfips = state_to_stfips_df.set_index(0)[2].to_dict()
-state_to_state_abbr = state_to_stfips_df.set_index(0)[1].to_dict()
-stfips_to_state_abbr = state_to_stfips_df.set_index(2)[1].to_dict()
-abbr_to_stfips = state_to_stfips_df.set_index(1)[2].to_dict()
-
-
-states = (
-    'US', '01', '02', '04', '05', '06', '08', '09', '10', '11', '12', '13',
-    '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26',
-    '27', '28', '29', '30', '31', '32', '33', '34', '35', '36', '37', '38',
-    '39', '40', '41', '42', '44', '45', '46', '47', '48', '49', '50', '51',
-    '53', '54', '55', '56', '66', '69', '72', '78',
-    )
 
 def alias_namespace(df, alias_dict):
     """
@@ -309,14 +236,76 @@ def run_outbreak(states):
             data["lineage"] = k
             dfs.append(data)
     return pd.concat(dfs)
-        
-"""    for k,deps in voc_dependence.items():
-        for v in deps:
-            data.query(f"lineage=='{k}'").lineage_count - data.query(f"lineage=='{v}'").lineage_count
-        data = get_state_time_series_outbreakinfo(state, strains=variant.get("query"))
-        data["fips"] = state
-        data["lineage"] = k
-        dfs.append(data)"""
+
+@app.command()
+@use_json_config()
+def main(
+    outdir: Annotated[str, typer.Option(help="output directory")] = "output"
+    ):
+    """
+    VOCs for Omicron updated by Bryan on Sept 8th using "editors choice" from: https://cov-spectrum.org/explore/United%20States/AllSamples/Past6M
+
+        dict = tribble(~"API Field", ~Documentation,
+                    "date", "Sequence collection date, in YYYY-MM-DD format",
+                    "lineage", "Pango lineage",
+                    "lineage_count", "Total number of samples on a given day assigned to the Pango lineage",
+                    "lineage_count_rolling", "7 day rolling average of samples assigned to the Pango lineage on that day",
+                    "prevalence", "Estimated prevalence of the variant on that day",
+                    "prevalence_rolling", "7 day rolling average estimate of prevalence of the variant on that day",
+                    "proportion", "Estimated prevalence of a variant: lineage_count_rolling / total_count_rolling",
+                    "proportion_ci_lower", "95% confidence interval lower bound of estimated prevalence of a variant, calculated using Jeffrey's interval",
+                    "proportion_ci_upper", "95% confidence interval upper bound of estimated prevalence of a variant, calculated using Jeffrey's interval",
+                    "total_count", "Total number of samples sequenced on a given day",
+                    "total_count_rolling", "7 day rolling average of total samples sequenced on that day"
+                    )
+    """
+    vocs = (
+        'B.1.1.7',
+        'BA.1',
+        'BA.1.1',
+        'BA.2',
+        'BA.2.12.1',
+        'BA.4',
+        'BA.4.1',
+        'BA.4.6',
+        'BA.5',
+        'BA.5.1',
+        'BA.5.2',
+        'BA.5.2.1',
+        'BA.2.75',
+        'BA.2.75.1',
+        'BA.2.75.2',
+        'BF.7',
+        'B.1.1.529',
+        'B.1.351',
+        'P.1',
+        'B.1.617.1',
+        'B.1.617.2',
+        'B.1.617.3',
+        'B.1.621',
+        'CA.1',
+        'BQ.1.1',
+        'BN.1',
+        'XBB',
+        )
+
+    namer=Aliasor()
+    namer.enable_expansion()
+
+    #instead of prefixes check for proper subsets of expansions, if they exclude them all
+    voc_partition = namer.partition_focus(vocs,remove_self=False)
+    #voc_dependence=namer.map_dependent(vocs)
+
+    outdir_path = Path(outdir)
+    outdir_path.mkdir(exist_ok=True, parents=True)
+
+    query_log_path = outdir_path / "query_log.txt"
+    query_log_path.open("w").write(json.dumps({k:",".join(v) for k,v in voc_partition.items()}, indent=4, separators=(',', ':')))
+
+    results=run_spectrum(state_to_stfips)
+    csv_path = outdir_path / "outbreak_info_variants_states_long.csv"
+
+    results.to_csv(str(csv_path), index=False)
 
 if __name__ == "__main__":
     app()
