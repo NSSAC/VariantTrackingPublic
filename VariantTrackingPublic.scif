@@ -36,7 +36,9 @@ chmod -R +x $SCIF_APPBIN
 
 %apprun VTP_pull
 mkdir -p $SCIF_APPDATA
-pull_outbreak_info_strain_data.py --st_lookup_csv /scif/apps/State_ST_fips.csv --outdir $SCIF_APPDATA
+pull_outbreak_info_strain_data.py \
+  --st_lookup_csv /scif/apps/State_ST_fips.csv \
+  --outdir $SCIF_APPDATA
 echo "Completed data pull"
 
 %appinstall VTP_plot_variant
@@ -44,7 +46,12 @@ chmod -R +x $SCIF_APPBIN
 
 %apprun VTP_plot_variant
 mkdir -p $SCIF_APPDATA
-gisaid_style_variant_plotting.py
+[ -f "$SCIF_APPDATA_VTP_pull/outbreak_info_variants_states_long.csv" ] || scif run VTP_pull
+gisaid_style_variant_plotting.py \
+  --st_lookup_csv /scif/apps/State_ST_fips.csv \
+  --us_subplot_grid_csv /scif/apps/us_subplot_grid.csv \
+  --indir $SCIF_APPDATA_VTP_pull \
+  --outdir $SCIF_APPDATA
 echo "Completed variant plots"
 
 %apprun VTP_pull_and_plot
