@@ -35,6 +35,25 @@ apptainer pull docker://ghcr.io/nssac/varianttrackingpublic:0.4
 ```
 Then you can run it.  The --bind option provides a path to a local folder that can be written to.  You can also use this to over-ride the containers copies of code so you can update a local copy of the code but execute it within the container (eg saving the building and downloading of the container each time).
 ```
-mkdir -p data
-apptainer run --bind=data:/scif/data varianttrackingpublic_0.4.sif run VTP_plot_variant
+mkdir -p output
+apptainer run --bind=output:/scif/data varianttrackingpublic_0.4.sif run VTP_plot_variant
 ```
+
+You can test local changes to scripts, in the context of the container provisions,
+by cloning this repository and taking advantage of the fact that apptainer will
+implicitly bind in your current directory. E.g.:
+```
+git clone https://github.com/NSSAC/VariantTrackingPublic.git
+cd VariantTrackingPublic
+apptainer pull docker://ghcr.io/nssac/varianttrackingpublic:0.4
+mkdir -p output
+apptainer run --bind=output:/scif/data varianttrackingpublic_0.4.sif run VTP_plot_variant
+cd scif/apps/VTP_plot_variant/bin
+# edit gisaid_style_variant_plotting.py
+# run it
+./gisaid_style_variant_plotting.py
+ls output
+# VTP_plot_variant  VTP_pull
+```
+Make sure to commit and push any working updates to Github (including corresponding changes to the
+[app recipe](VariantTrackingPublic.scif) and the Sciduct [config.json](config.json) file.
