@@ -441,7 +441,7 @@ def main(
     st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = "/scif/apps/State_ST_fips.csv",
     us_subplot_grid_csv: Annotated[str, typer.Option(help="US subplot grid csv path")] = "/scif/apps/us_subplot_grid.csv",
     indir: Annotated[str, typer.Option(help="input directory")] = "/scif/data/VTP_pull",
-    outdir: Annotated[str, typer.Option(help="output directory")] = "output",
+    outdir: Annotated[str, typer.Option(help="output directory")] = "/scif/data/VTP_plot_variant",
     ):
     in_data_path = Path(indir) / "outbreak_info_variants_states_long.csv"
     variants = pd.read_csv(str(in_data_path), dtype={"fips":str}, parse_dates=["date"], low_memory=False)
