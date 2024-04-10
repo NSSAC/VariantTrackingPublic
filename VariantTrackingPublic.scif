@@ -55,7 +55,7 @@ echo "Plotted the Variants"
 
 
 %apprun VTP_plot_variant_sciduct
-mkdir $SCIF_APPDATA
+mkdir -p $SCIF_APPDATA
 pushd $SCIF_APPDATA
 mkdir -p input job output
 popd
