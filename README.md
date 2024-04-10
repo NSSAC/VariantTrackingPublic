@@ -47,13 +47,15 @@ git clone https://github.com/NSSAC/VariantTrackingPublic.git
 cd VariantTrackingPublic
 apptainer pull docker://ghcr.io/nssac/varianttrackingpublic:0.4
 mkdir -p output
-apptainer run --bind=output:/scif/data varianttrackingpublic_0.4.sif run VTP_plot_variant
-cd scif/apps/VTP_plot_variant/bin
+apptainer shell --bind=output:/scif/data varianttrackingpublic_0.4.sif run VTP_plot_variant
+pushd scif/apps/VTP_plot_variant/bin
 # edit gisaid_style_variant_plotting.py
 # run it
 ./gisaid_style_variant_plotting.py
+popd
 ls output
 # VTP_plot_variant  VTP_pull
+exit
 ```
 Make sure to commit and push any working updates to Github (including corresponding changes to the
 [app recipe](VariantTrackingPublic.scif) and the Sciduct [config.json](config.json) file.
