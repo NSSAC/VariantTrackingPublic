@@ -47,7 +47,7 @@ git clone https://github.com/NSSAC/VariantTrackingPublic.git
 cd VariantTrackingPublic
 apptainer pull docker://ghcr.io/nssac/varianttrackingpublic:0.4
 mkdir -p output
-apptainer shell --bind=output:/scif/data varianttrackingpublic_0.4.sif run VTP_plot_variant
+apptainer shell --bind=output:/scif/data varianttrackingpublic_0.4.sif
 pushd scif/apps/VTP_plot_variant/bin
 # edit gisaid_style_variant_plotting.py
 # run it
