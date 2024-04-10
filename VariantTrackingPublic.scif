@@ -57,3 +57,13 @@ echo "Plotted the Variants"
 pushd $SCIF_APPDATA
 mkdir -p input job output
 popd
+
+
+%appinstall VTP_plot_strain
+chmod -R +x $SCIF_APPBIN
+
+%apprun VTP_plot_strain
+mkdir -p $SCIF_APPDATA
+cd $SCIF_APPDATA
+plot_outbreak_strains.py
+echo "Completed strain plots"
