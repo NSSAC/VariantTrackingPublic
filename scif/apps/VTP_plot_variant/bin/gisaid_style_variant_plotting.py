@@ -435,8 +435,6 @@ def proc_state_lookup(data_path="../../State_ST_fips.csv"):
     stfips_to_state_abbr = state_to_stfips_df.set_index(2)[1].to_dict()
     return state_to_stfips, state_to_state_abbr, stfips_to_state_abbr
 
-us_subplot_grid_csv="../../us_subplot_grid.csv"
-
 @app.command()
 @use_json_config()
 def main(
