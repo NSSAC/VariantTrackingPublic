@@ -23,17 +23,18 @@ To further develop on this container, make the changes and the check it back int
 
 1. git add and git commit major changes.
 2. push origin the remote
-3. git tag v0.1.xx (next one up from last current, for major changes update to next major.minor version)
-4. git push origin v0.1.xx (this triggers the build on the repository)
+3. git tag v0.1.n (vmajor.minor.patch; major: breaking changes to the interface, minor: added features, patch: bug fixes)
+4. git push origin v0.1.n (this triggers the build on the repository)
 
 Under the "Actions" tab above you can track the progress on the automatic build of the container or receive any errors
 Once built to test out locally you can pull the container and then execute commands in it:
 
 Pull the container (uses the docker protocol):  
 ```
-apptainer pull docker://ghcr.io/nssac/varianttrackingpublic:0.1
+apptainer pull docker://ghcr.io/nssac/varianttrackingpublic:0.4
 ```
-Then you can run it.  The --bind optiong provides a path to a local folder that can be written to.  You can also use this to over-ride the containers copies of code so you can update a local copy of the code but execute it within the container (eg saving the building and downloading of the container each time).
+Then you can run it.  The --bind option provides a path to a local folder that can be written to.  You can also use this to over-ride the containers copies of code so you can update a local copy of the code but execute it within the container (eg saving the building and downloading of the container each time).
 ```
-apptainer run --bind=scif/apps/VariantTrackingPublic/lib:/scif/apps/VariantTrackingPublic/lib \--bind=scif/data:/scif/data varianttrackingpublic_0.1.sif run VTP_plot_variant
+mkdir -p data
+apptainer run --bind=data:/scif/data varianttrackingpublic_0.4.sif run VTP_plot_variant
 ```
