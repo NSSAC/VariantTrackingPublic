@@ -223,12 +223,12 @@ def get_color_map(name, number):
     tab_variant_colors = [scalarMap.to_rgba(i) for i in range(number)]
     return tab_variant_colors
 
-def get_us_grid(data_path="../../us_subplot_grid.csv"):
+def get_us_grid(data_path="/scif/apps/us_subplot_grid.csv"):
     # state_hhs = pd.read_csv(data_path,usecols=[0,1,2,3],names=['sFIPS','HHS','state','StateName'],dtype=str)
     # state_hhs['HHS'] = state_hhs.HHS.apply(lambda x: 'HHS Region {}'.format(x))
     return pd.read_csv(str(data_path))
 
-def plot_gt(stackplot, rolling, data, name, st_lookup_csv="../../State_ST_fips.csv", us_subplot_grid_csv="../../us_subplot_grid.csv", plot_dir="output"):
+def plot_gt(stackplot, rolling, data, name, st_lookup_csv="/scif/apps/State_ST_fips.csv", us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv", plot_dir="output"):
 
     plot_dir_path = Path(plot_dir)
     
@@ -310,7 +310,7 @@ def plot_gt(stackplot, rolling, data, name, st_lookup_csv="../../State_ST_fips.c
     plt.savefig(str(plot_file3_path), dpi=100, bbox_inches="tight", facecolor="white")
     plt.close()
 
-def plot_predictions(stackplot, data, name, st_lookup_csv="../../State_ST_fips.csv", us_subplot_grid_csv="../../us_subplot_grid.csv", prediction_start=None, plot_dir="output"):
+def plot_predictions(stackplot, data, name, st_lookup_csv="/scif/apps/State_ST_fips.csv", us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv", prediction_start=None, plot_dir="output"):
 
     plot_dir_path = Path(plot_dir)
 
@@ -423,7 +423,7 @@ def aggregate_with_aliases(aliases, names, variants):
     return data
 
 @cache
-def proc_state_lookup(data_path="../../State_ST_fips.csv"):
+def proc_state_lookup(data_path="/scif/apps/State_ST_fips.csv"):
     """
     Create some useful lookup dictionaries from a data csv with . . .
     State,ST,fips
@@ -438,9 +438,9 @@ def proc_state_lookup(data_path="../../State_ST_fips.csv"):
 @app.command()
 @use_json_config()
 def main(
-    st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = "../../State_ST_fips.csv",
-    us_subplot_grid_csv: Annotated[str, typer.Option(help="US subplot grid csv path")] = "../../us_subplot_grid.csv",
-    indir: Annotated[str, typer.Option(help="input directory")] = "input",
+    st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = "/scif/apps/State_ST_fips.csv",
+    us_subplot_grid_csv: Annotated[str, typer.Option(help="US subplot grid csv path")] = "/scif/apps/us_subplot_grid.csv",
+    indir: Annotated[str, typer.Option(help="input directory")] = "/scif/data/VTP_pull",
     outdir: Annotated[str, typer.Option(help="output directory")] = "output",
     ):
     in_data_path = Path(indir) / "outbreak_info_variants_states_long.csv"

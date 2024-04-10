@@ -62,7 +62,7 @@ states = (
     )
 
 @cache
-def proc_state_lookup(data_path="../../State_ST_fips.csv"):
+def proc_state_lookup(data_path="/scif/apps/State_ST_fips.csv"):
     """
     Create some useful lookup dictionaries from a data csv with . . .
     State,ST,fips
@@ -280,8 +280,8 @@ def run_outbreak(states):
 @app.command()
 @use_json_config()
 def main(
-    st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = "../../State_ST_fips.csv",
-    outdir: Annotated[str, typer.Option(help="output directory")] = "output"
+    st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = "/scif/apps/State_ST_fips.csv",
+    outdir: Annotated[str, typer.Option(help="output directory")] = "/scif/apps/VTP_pull"
     ):
     """
     VOCs for Omicron updated by Bryan on Sept 8th using "editors choice" from: https://cov-spectrum.org/explore/United%20States/AllSamples/Past6M
