@@ -325,7 +325,7 @@ def plot_predictions(stackplot, data, name, st_lookup_csv="../../State_ST_fips.c
     gs = fig.add_gridspec(8,12)
 
     us_ax = fig.add_subplot(gs[0:2, 7:9])
-    plot_variant_predictions("US", us_ax, data, stackplot=stackplot, start_at=prediction_start)
+    plot_variant_predictions("US", us_ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
     us_ax.set_title("United States", fontsize=32)
     us_ax.set_ylabel("Prevalence", fontsize=24)
     us_ax.get_legend().remove()
@@ -341,7 +341,7 @@ def plot_predictions(stackplot, data, name, st_lookup_csv="../../State_ST_fips.c
                 state = us_df[mask]['Name'].values[0]
                 fips = state_to_stfips[state]
                 try:
-                    h1, l1, samples, above_5_date_6172, variants = plot_variant_predictions(fips, ax, data, stackplot=stackplot, start_at=prediction_start)
+                    h1, l1, samples, above_5_date_6172, variants = plot_variant_predictions(fips, ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
                     dates.append((fips, above_5_date_6172))
                     state_preds.append((state, variants))
                 except:
@@ -359,7 +359,7 @@ def plot_predictions(stackplot, data, name, st_lookup_csv="../../State_ST_fips.c
     plt.close()
     
     fig, ax = plt.subplots(figsize=(10,8))
-    h1, l1, _, above_5_date_6172, _ = plot_variant_predictions("51", ax, data, stackplot=stackplot, start_at=prediction_start)
+    h1, l1, _, above_5_date_6172, _ = plot_variant_predictions("51", ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
     ax.set_title(f"Virginia", fontsize=30)
     ax.set_ylabel("Prevalence", fontsize=24)
     ax.legend(h1, l1, loc="upper left")
@@ -370,7 +370,7 @@ def plot_predictions(stackplot, data, name, st_lookup_csv="../../State_ST_fips.c
     plt.close()
     
     fig, ax = plt.subplots(figsize=(10,8))
-    h1, l1, _, _, _ = plot_variant_predictions("US", ax, data, stackplot=stackplot, start_at=prediction_start)
+    h1, l1, _, _, _ = plot_variant_predictions("US", ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
     ax.set_title(f"United States", fontsize=30)
     ax.set_ylabel("Prevalence", fontsize=24)
     ax.legend(h1, l1, loc="upper left")
