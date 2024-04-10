@@ -7,27 +7,21 @@ from matplotlib import pyplot as plt
 import matplotlib.cm as mplcm
 import matplotlib.colors as colors
 import re
-import os
 from scipy.signal import savgol_filter
 from math import floor
 from sklearn.linear_model import LogisticRegression
 from pathlib import Path
 from pango_aliasor.aliasor import Aliasor
+from functools import cache
+import typer
+typer.main.get_command_name = lambda name: name # override click changing underscores to dashes
+from typing_extensions import Annotated
+from typer_config import use_json_config
+
+app = typer.Typer()
 """
 CONFIG PARAMS
 """
-
-env = os.environ
-
-if "SCIF_DATA" in env.keys():
-    print("Found shared data dir:",env['SCIF_DATA']) 
-    data_dir = env['SCIF_DATA']+"/"
-    plot_path = env['SCIF_DATA']+"/"
-else:
-    data_dir = "output"
-
-misc_data_dir = data_dir + "/misc_data/"
-#Path(plot_path).mkdir(parents=True, exist_ok=True)
 
 namer=Aliasor()
 namer.enable_expansion()
@@ -160,7 +154,7 @@ def predict_variants(state, data_orig, start_at, num_days_out=60, rolling=False,
     
     return preds, data[["samples"]]
 
-def plot_variant_predictions(state, ax, data_orig, num_days_out=60, stackplot=True, rolling=False, start_at = None):
+def plot_variant_predictions(state, ax, data_orig, num_days_out=60, stackplot=True, rolling=False, start_at = None, outdir="output"):
     
     if start_at is None:
         #start_at = pd.to_datetime("now", utc=True) - np.timedelta64(5, "M")
@@ -192,7 +186,8 @@ def plot_variant_predictions(state, ax, data_orig, num_days_out=60, stackplot=Tr
     ax.set_ylim(0,1)
     ax.set_xlim(variants.index.min(), variants.index.max())
     above_5 = "" #str(above_5).split()[0]
-    variants.to_csv(plot_path+'predicted_variants_'+state+'.csv')
+    out_file_path = Path(outdir) / f"predicted_variants_{state}.csv"
+    variants.to_csv(str(out_file_path))
     return lines, past_variants.columns, samples, above_5, variants
 
 def plot_state_variants(state, ax, data_orig, rolling=False, normalize=True, stackplot=True, start_at="2021-01-01", variant_names = None):
@@ -228,20 +223,22 @@ def get_color_map(name, number):
     tab_variant_colors = [scalarMap.to_rgba(i) for i in range(number)]
     return tab_variant_colors
 
-def get_us_grid():
-    state_hhs = pd.read_csv(misc_data_dir+'state_hhs_map.csv',usecols=[0,1,2,3],names=['sFIPS','HHS','state','StateName'],dtype=str)
-    state_hhs['HHS'] = state_hhs.HHS.apply(lambda x: 'HHS Region {}'.format(x))
-    us_df = pd.read_csv(misc_data_dir+'us_subplot_grid.csv')
-    
-    return us_df
+def get_us_grid(data_path="../../us_subplot_grid.csv"):
+    # state_hhs = pd.read_csv(data_path,usecols=[0,1,2,3],names=['sFIPS','HHS','state','StateName'],dtype=str)
+    # state_hhs['HHS'] = state_hhs.HHS.apply(lambda x: 'HHS Region {}'.format(x))
+    return pd.read_csv(str(data_path))
 
-def plot_gt(stackplot, rolling, data, name):
+def plot_gt(stackplot, rolling, data, name, st_lookup_csv="../../State_ST_fips.csv", us_subplot_grid_csv="../../us_subplot_grid.csv", plot_dir="output"):
+
+    plot_dir_path = Path(plot_dir)
     
+    state_to_stfips, _, _ = proc_state_lookup(st_lookup_csv)
+
     rolling_str = "rolling" if rolling else "savgol"
     stackplot_str = "stackplot" if stackplot else "lines"
     stackplot_str = rolling_str + "_" + stackplot_str
 
-    us_df = get_us_grid()
+    us_df = get_us_grid(us_subplot_grid_csv)
     fig = plt.figure(figsize=(54,36)) 
     gs = fig.add_gridspec(8,12)
     
@@ -285,7 +282,8 @@ def plot_gt(stackplot, rolling, data, name):
     fig.legend(h1[::-1], l1[::-1], loc='center left', fontsize=32)
     
     plt.tight_layout()
-    plt.savefig(f"{plot_path}/voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png", dpi=100, bbox_inches="tight", facecolor="white")
+    plot_file1_path = plot_dir_path / f"voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png"
+    plt.savefig(str(plot_file1_path), dpi=100, bbox_inches="tight", facecolor="white")
     plt.close()
     
     fig, ax = plt.subplots(figsize=(10,8))
@@ -296,7 +294,8 @@ def plot_gt(stackplot, rolling, data, name):
     ax.legend(loc="upper left")
     fig.autofmt_xdate()
     plt.tight_layout()
-    plt.savefig(f"{plot_path}/VA_only_voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png", dpi=100, bbox_inches="tight", facecolor="white")
+    plot_file2_path = plot_dir_path / f"VA_only_voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png"
+    plt.savefig(str(plot_file2_path), dpi=100, bbox_inches="tight", facecolor="white")
     plt.close()
     
     fig, ax = plt.subplots(figsize=(10,8))
@@ -307,15 +306,21 @@ def plot_gt(stackplot, rolling, data, name):
     ax.legend(loc="upper left")
     fig.autofmt_xdate()
     plt.tight_layout()
-    plt.savefig(f"{plot_path}/US_only_voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png", dpi=100, bbox_inches="tight", facecolor="white")
+    plot_file3_path = plot_dir_path / f"US_only_voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png"
+    plt.savefig(str(plot_file3_path), dpi=100, bbox_inches="tight", facecolor="white")
     plt.close()
 
-def plot_predictions(stackplot, data, name):
+def plot_predictions(stackplot, data, name, st_lookup_csv="../../State_ST_fips.csv", us_subplot_grid_csv="../../us_subplot_grid.csv", prediction_start=None, plot_dir="output"):
+
+    plot_dir_path = Path(plot_dir)
+
+    state_to_stfips, _, _ = proc_state_lookup(st_lookup_csv)
+
     state_preds = []
     dates = []
     stackplot_str = "stackplot" if stackplot else "lines"
     
-    us_df = get_us_grid()
+    us_df = get_us_grid(us_subplot_grid_csv)
     fig = plt.figure(figsize=(54,36)) 
     gs = fig.add_gridspec(8,12)
 
@@ -349,7 +354,8 @@ def plot_predictions(stackplot, data, name):
     fig.autofmt_xdate()
     fig.legend(h1[::-1], l1[::-1], bbox_to_anchor=(0.45, 1), fontsize=32)
     plt.tight_layout()
-    plt.savefig(f"{plot_path}/voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png", dpi=100, bbox_inches="tight", facecolor="white")
+    plot_file1_path = plot_dir_path / f"voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png"
+    plt.savefig(str(plot_file1_path), dpi=100, bbox_inches="tight", facecolor="white")
     plt.close()
     
     fig, ax = plt.subplots(figsize=(10,8))
@@ -359,7 +365,8 @@ def plot_predictions(stackplot, data, name):
     ax.legend(h1, l1, loc="upper left")
     fig.autofmt_xdate()
     plt.tight_layout()
-    plt.savefig(f"{plot_path}/VA_only_voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png", dpi=100, bbox_inches="tight", facecolor="white")
+    plot_file2_path = plot_dir_path / f"VA_only_voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png"
+    plt.savefig(str(plot_file2_path), dpi=100, bbox_inches="tight", facecolor="white")
     plt.close()
     
     fig, ax = plt.subplots(figsize=(10,8))
@@ -369,7 +376,8 @@ def plot_predictions(stackplot, data, name):
     ax.legend(h1, l1, loc="upper left")
     fig.autofmt_xdate()
     plt.tight_layout()
-    plt.savefig(f"{plot_path}/US_only_voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png", dpi=100, bbox_inches="tight", facecolor="white")
+    plot_file3_path = plot_dir_path / f"US_only_voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png"
+    plt.savefig(str(plot_file3_path), dpi=100, bbox_inches="tight", facecolor="white")
     plt.close()
     
     return state_preds
@@ -380,7 +388,7 @@ def apply_rules(name, rules):
         
     return name
 
-def aggregate_with_rules(rules, names):
+def aggregate_with_rules(rules, names, variants):
     data = variants.copy()
     data.columns = [apply_rules(c, rules) for c in data.columns]
     data = data.groupby(data.columns, axis=1).sum()
@@ -400,7 +408,7 @@ def apply_summary(target, aliases):
             return umbrella
     return target
 
-def aggregate_with_aliases(aliases, names):
+def aggregate_with_aliases(aliases, names, variants):
     data = variants.copy()
     data.columns = [apply_summary(c, aliases) for c in data.columns]
     data = data.groupby(data.columns, axis=1).sum()
@@ -414,36 +422,56 @@ def aggregate_with_aliases(aliases, names):
     
     return data
 
+@cache
+def proc_state_lookup(data_path="../../State_ST_fips.csv"):
+    """
+    Create some useful lookup dictionaries from a data csv with . . .
+    State,ST,fips
+    """
+    state_to_stfips_df = pd.read_csv(data_path, header=None, dtype={"2":str})
+    state_to_stfips_df[2] = state_to_stfips_df[2].astype(str).str.zfill(2)
+    state_to_stfips = state_to_stfips_df.set_index(0)[2].to_dict()
+    state_to_state_abbr = state_to_stfips_df.set_index(0)[1].to_dict()
+    stfips_to_state_abbr = state_to_stfips_df.set_index(2)[1].to_dict()
+    return state_to_stfips, state_to_state_abbr, stfips_to_state_abbr
 
-state_to_stfips_path = misc_data_dir + "stfips_to_state.csv"
-state_to_stfips_df = pd.read_csv(state_to_stfips_path, header=None, dtype={"2":str})
-state_to_stfips_df[2] = state_to_stfips_df[2].astype(str).str.zfill(2)
-state_to_stfips = state_to_stfips_df.set_index(0)[2].to_dict()
-state_to_state_abbr = state_to_stfips_df.set_index(0)[1].to_dict()
-stfips_to_state_abbr = state_to_stfips_df.set_index(2)[1].to_dict()
+us_subplot_grid_csv="../../us_subplot_grid.csv"
 
-path = data_dir +"/outbreak_info_variants_states_long.csv"
-variants = pd.read_csv(path, dtype={"fips":str}, parse_dates=["date"])
-other_count = variants.pivot_table(index=["date","fips"], columns = "lineage", values="total_count", aggfunc = np.mean)
-variants = variants.pivot_table(index=["fips","date"], columns = "lineage", values="lineage_count", aggfunc = np.mean).fillna(0).sort_index()
-variants["other"] = other_count.max(axis=1) - variants.sum(axis=1)
+@app.command()
+@use_json_config()
+def main(
+    st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = "../../State_ST_fips.csv",
+    us_subplot_grid_csv: Annotated[str, typer.Option(help="US subplot grid csv path")] = "../../us_subplot_grid.csv",
+    indir: Annotated[str, typer.Option(help="input directory")] = "input",
+    outdir: Annotated[str, typer.Option(help="output directory")] = "output",
+    ):
+    in_data_path = Path(indir) / "outbreak_info_variants_states_long.csv"
+    variants = pd.read_csv(str(in_data_path), dtype={"fips":str}, parse_dates=["date"], low_memory=False)
+    other_count = variants.pivot_table(index=["date","fips"], columns = "lineage", values="total_count", aggfunc = "mean")
+    variants = variants.pivot_table(index=["fips","date"], columns = "lineage", values="lineage_count", aggfunc = "mean").fillna(0).sort_index()
+    variants["other"] = other_count.max(axis=1) - variants.sum(axis=1)
 
-focused_variants = aggregate_with_aliases(focus_rules, focus_names)
-combined_variants = aggregate_with_aliases(combined_rules, combined_names)
-all_variants = aggregate_with_aliases(all_rules, all_names)
+    focused_variants = aggregate_with_aliases(focus_rules, focus_names, variants)
+    combined_variants = aggregate_with_aliases(combined_rules, combined_names, variants)
+    all_variants = aggregate_with_aliases(all_rules, all_names, variants)
 
-focused_variants.reset_index().to_csv(data_dir + "/variantsfocused_variants.csv", index=False)
-combined_variants.reset_index().to_csv(data_dir + "/combined_variants.csv", index=False)
-all_variants.reset_index().to_csv(data_dir + "/all_variants.csv", index=False)
+    outdir_path = Path(outdir)
+    outdir_path.mkdir(exist_ok=True, parents=True)
+    focused_variants.reset_index().to_csv(str(outdir_path / "variantsfocused_variants.csv"), index=False)
+    combined_variants.reset_index().to_csv(str(outdir_path / "combined_variants.csv"), index=False)
+    all_variants.reset_index().to_csv(str(outdir_path / "all_variants.csv"), index=False)
 
 
-named_data = {focus_name:focused_variants, "Combined":combined_variants, "All":all_variants}
-prediction_start = None
+    named_data = {focus_name:focused_variants, "Combined":combined_variants, "All":all_variants}
+    prediction_start = None
 
-for name, data in named_data.items():
-    print("On", name)
-    for stack in range(2):
-        for roll in range(2):
-            plot_gt(stack, roll, data, name)
-            
-        state_preds = plot_predictions(stack, data, name)        
+    for name, data in named_data.items():
+        print("On", name)
+        for stack in range(2):
+            for roll in range(2):
+                plot_gt(stack, roll, data, name, st_lookup_csv, us_subplot_grid_csv, outdir_path)
+                
+            plot_predictions(stack, data, name, st_lookup_csv, us_subplot_grid_csv, prediction_start, outdir_path)        
+
+if __name__ == "__main__":
+    app()
