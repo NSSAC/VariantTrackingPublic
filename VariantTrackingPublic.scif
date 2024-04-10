@@ -41,8 +41,9 @@ chmod -R +x $SCIF_APPBIN
 %apprun VTP_plot_variant
 mkdir -p $SCIF_APPDATA
 [ -f "$SCIF_APPDATA_VTP_pull/outbreak_info_variants_states_long.csv" ] || scif run VTP_pull
-cd $SCIF_APPDATA
-gisaid_style_variant_plotting.py
+CMD="gisaid_style_variant_plotting.py $@"
+echo "running $CMD"
+$CMD
 echo "Completed variant plots"
 
 
@@ -54,9 +55,11 @@ echo "Plotted the Variants"
 
 
 %apprun VTP_plot_variant_sciduct
+mkdir $SCIF_APPDATA
 pushd $SCIF_APPDATA
 mkdir -p input job output
 popd
+scif run VTP_plot_variant --outdir $SCIF_APPDATA/output
 
 
 %appinstall VTP_plot_strain
