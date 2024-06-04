@@ -19,7 +19,6 @@ from functools import cache
 import typer
 typer.main.get_command_name = lambda name: name # override click changing underscores to dashes
 from typing_extensions import Annotated
-from typer_config import use_json_config
 
 app = typer.Typer()
 
@@ -278,11 +277,12 @@ def run_outbreak(states):
     return pd.concat(dfs)
 
 @app.command()
-@use_json_config()
 def main(
     st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = "/scif/apps/State_ST_fips.csv",
-    outdir: Annotated[str, typer.Option(help="output directory")] = "/scif/data/VTP_pull"
-    ):
+    us_states: Annotated[str, typer.Option(help="(comma-separated list of )state abbreviation(s)")] = None,
+    outdir: Annotated[str, typer.Option(help="output directory")] = None,
+    config: Annotated[str, typer.Option(help="json config file path")] = "vtp_config.json",
+):
     """
     VOCs for Omicron updated by Bryan on Sept 8th using "editors choice" from: https://cov-spectrum.org/explore/United%20States/AllSamples/Past6M
 
@@ -300,6 +300,27 @@ def main(
                     "total_count_rolling", "7 day rolling average of total samples sequenced on that day"
                     )
     """
+    config_path = Path(config)
+    config = dict()
+    if config_path.exists():
+        with config_path.open() as fh:
+            config = json.load(fh)
+
+    if outdir:
+        config["outdir"] = outdir
+    else:
+        config.setdefault("outdir", "/scif/data/VTP_pull")
+
+    if us_states:
+        config["us_states"] = us_states.split(",")
+    else:
+        config.setdefault("us_states", ["VA"])
+
+
+    outdir = config["outdir"]
+    us_states = [s.upper() for s in config["us_states"]]
+    print(f"{outdir = }")
+    print(f"{us_states = }")
 
     namer=Aliasor()
     namer.enable_expansion()
