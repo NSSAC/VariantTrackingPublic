@@ -57,5 +57,12 @@ ls output
 # VTP_plot_variant  VTP_pull
 exit
 ```
+
+From command line on Rivanna directly:
+```
+apptainer run --bind=output:/scif/data varianttrackingpublic_0.4.sif run VTP_plot_variant
+```
+
+
 Make sure to commit and push any working updates to Github (including corresponding changes to the
 [app recipe](VariantTrackingPublic.scif) and the Sciduct [config.json](config.json) file.

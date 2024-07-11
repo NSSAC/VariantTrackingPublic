@@ -38,13 +38,19 @@ focus_names = (
     "XBB.1.16",
     "XBB.2.3",
     "EG.5",
-    "FL.1.5",
     "BA.2.86",
     "HK.1",
     "HV.1",
     "N",
     "JN.1",
-    "JN.1.13",
+    "JN.1.7",
+    "JN.1.16",
+    "JN.1.18",
+    "LB.1",
+    "KP.1",
+    "KP.2",
+    "KP.3",
+    
     )
 focus_rules=namer.partition_focus(focus_names)
 
@@ -462,6 +468,8 @@ def main(
 
     named_data = {focus_name:focused_variants, "Combined":combined_variants, "All":all_variants}
     prediction_start = None
+    
+
 
     for name, data in named_data.items():
         print("On", name)
