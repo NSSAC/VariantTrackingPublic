@@ -238,7 +238,7 @@ def plot_gt(stackplot, rolling, data, name, st_lookup_csv="/scif/apps/State_ST_f
 
     plot_dir_path = Path(plot_dir)
     
-    state_to_stfips, _, _ = proc_state_lookup(st_lookup_csv)
+    state_to_stfips, _, _,_ = proc_state_lookup(st_lookup_csv)
 
     rolling_str = "rolling" if rolling else "savgol"
     stackplot_str = "stackplot" if stackplot else "lines"
@@ -316,11 +316,12 @@ def plot_gt(stackplot, rolling, data, name, st_lookup_csv="/scif/apps/State_ST_f
     plt.savefig(str(plot_file3_path), dpi=100, bbox_inches="tight", facecolor="white")
     plt.close()
 
-def plot_predictions(stackplot, data, name, st_lookup_csv="/scif/apps/State_ST_fips.csv", us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv", prediction_start=None, plot_dir="output"):
+def plot_predictions(stackplot, data, name, states = ['VA','GA','MN','WA','MA','US'],st_lookup_csv="/scif/apps/State_ST_fips.csv",
+                     plot_grid = True, us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv", prediction_start=None, plot_dir="output"):
 
     plot_dir_path = Path(plot_dir)
 
-    state_to_stfips, _, _ = proc_state_lookup(st_lookup_csv)
+    state_to_stfips, _, _,_ = proc_state_lookup(st_lookup_csv)
 
     state_preds = []
     dates = []
@@ -364,29 +365,40 @@ def plot_predictions(stackplot, data, name, st_lookup_csv="/scif/apps/State_ST_f
     plt.savefig(str(plot_file1_path), dpi=100, bbox_inches="tight", facecolor="white")
     plt.close()
     
-    fig, ax = plt.subplots(figsize=(10,8))
-    h1, l1, _, above_5_date_6172, _ = plot_variant_predictions("51", ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
-    ax.set_title(f"Virginia", fontsize=30)
-    ax.set_ylabel("Prevalence", fontsize=24)
-    ax.legend(h1, l1, loc="upper left")
-    fig.autofmt_xdate()
-    plt.tight_layout()
-    plot_file2_path = plot_dir_path / f"VA_only_voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png"
-    plt.savefig(str(plot_file2_path), dpi=100, bbox_inches="tight", facecolor="white")
-    plt.close()
     
-    fig, ax = plt.subplots(figsize=(10,8))
-    h1, l1, _, _, _ = plot_variant_predictions("US", ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
-    ax.set_title(f"United States", fontsize=30)
-    ax.set_ylabel("Prevalence", fontsize=24)
-    ax.legend(h1, l1, loc="upper left")
-    fig.autofmt_xdate()
-    plt.tight_layout()
-    plot_file3_path = plot_dir_path / f"US_only_voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png"
-    plt.savefig(str(plot_file3_path), dpi=100, bbox_inches="tight", facecolor="white")
-    plt.close()
+    
+    ###  Plot individual states
+    for state in states:
+        
+        if state == 'US':
+            fig, ax = plt.subplots(figsize=(10,8))
+            h1, l1, _, _, _ = plot_variant_predictions("US", ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
+            ax.set_title(f"United States", fontsize=30)
+            ax.set_ylabel("Prevalence", fontsize=24)
+            ax.legend(h1, l1, loc="upper left")
+            fig.autofmt_xdate()
+            plt.tight_layout()
+            plot_file3_path = plot_dir_path / f"US_only_voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png"
+            plt.savefig(str(plot_file3_path), dpi=100, bbox_inches="tight", facecolor="white")
+            plt.close()       
+        
+        else:
+            st_name = state_labels('abbr',state,'name')
+            st_fips = state_labels('abbr',state,'fips')
+
+            fig, ax = plt.subplots(figsize=(10,8))
+            h1, l1, _, above_5_date_6172, _ = plot_variant_predictions(fips, ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
+            ax.set_title(st_name, fontsize=30)
+            ax.set_ylabel("Prevalence", fontsize=24)
+            ax.legend(h1, l1, loc="upper left")
+            fig.autofmt_xdate()
+            plt.tight_layout()
+            plot_file2_path = plot_dir_path / f"{state}_only_voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png"
+            plt.savefig(str(plot_file2_path), dpi=100, bbox_inches="tight", facecolor="white")
+            plt.close()
     
     return state_preds
+
 
 def apply_rules(name, rules):
     for orig, replacement in rules.items():
@@ -438,8 +450,28 @@ def proc_state_lookup(data_path="/scif/apps/State_ST_fips.csv"):
     state_to_stfips_df[2] = state_to_stfips_df[2].astype(str).str.zfill(2)
     state_to_stfips = state_to_stfips_df.set_index(0)[2].to_dict()
     state_to_state_abbr = state_to_stfips_df.set_index(0)[1].to_dict()
+    stfips_to_state = state_to_stfips_df.set_index(2)[0].to_dict()
     stfips_to_state_abbr = state_to_stfips_df.set_index(2)[1].to_dict()
-    return state_to_stfips, state_to_state_abbr, stfips_to_state_abbr
+    
+    
+    return state_to_stfips, state_to_state_abbr, stfips_to_state_abbr, stfips_to_state
+
+def state_labels(label_in,label,label_out,data_path="/scif/apps/State_ST_fips.csv"):
+    
+    mapping = pd.read_csv(data_path, header=None, dtype={"2":str})
+    mapping[2] = state_to_stfips_df[2].astype(str).str.zfill(2)
+    cols= ['name','abbr','fips']
+    mapping.columns = cols
+    
+    if (label_in in cols) & (label_out in cols):
+        output = mapping[mapping[label_in] == 'VA'][label_out].values[0]
+    else
+        output = ''
+    
+    return output
+    
+        
+
 
 @app.command()
 @use_json_config()
