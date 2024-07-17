@@ -465,7 +465,7 @@ def state_labels(label_in,label,label_out,data_path="/scif/apps/State_ST_fips.cs
     
     if (label_in in cols) & (label_out in cols):
         output = mapping[mapping[label_in] == 'VA'][label_out].values[0]
-    else
+    else:
         output = ''
     
     return output
@@ -474,13 +474,35 @@ def state_labels(label_in,label,label_out,data_path="/scif/apps/State_ST_fips.cs
 
 
 @app.command()
-@use_json_config()
+### @use_json_config()
 def main(
+    us_states: Annotated[str, typer.Option(help="(comma-separated list of state abbreviation(s)")] = ['VA','GA','MN','WA','MA','US'],
     st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = "/scif/apps/State_ST_fips.csv",
     us_subplot_grid_csv: Annotated[str, typer.Option(help="US subplot grid csv path")] = "/scif/apps/us_subplot_grid.csv",
-    indir: Annotated[str, typer.Option(help="input directory")] = "/scif/data/VTP_pull",
-    outdir: Annotated[str, typer.Option(help="output directory")] = "/scif/data/VTP_plot_variant",
+    indir: Annotated[str, typer.Option(help="input directory")] = "/scif/data/VTP_pull/",
+    outdir: Annotated[str, typer.Option(help="output directory")] = "/scif/data/VTP_plot_variant/",
+    config: Annotated[str, typer.Option(help="json config file path")] = "vtp_config.json",
     ):
+
+    config = "vtp_config.json"
+    config_path = Path(config)
+    config = dict()
+    if config_path.exists():
+        print("Reading config:",config_path)
+        with config_path.open() as fh:
+            config = json.load(fh)
+
+    if outdir:
+        config["outdir"] = outdir
+    else:
+        config.setdefault("outdir", "/scif/data/VTP_pull")
+
+    if us_states:
+        config["us_states"] = us_states.split(",")
+    else:
+        config.setdefault("us_states", ["VA"])
+
+    
     in_data_path = Path(indir) / "outbreak_info_variants_states_long.csv"
     variants = pd.read_csv(str(in_data_path), dtype={"fips":str}, parse_dates=["date"], low_memory=False)
     other_count = variants.pivot_table(index=["date","fips"], columns = "lineage", values="total_count", aggfunc = "mean")
@@ -497,6 +519,13 @@ def main(
     combined_variants.reset_index().to_csv(str(outdir_path / "combined_variants.csv"), index=False)
     all_variants.reset_index().to_csv(str(outdir_path / "all_variants.csv"), index=False)
 
+    
+
+    outdir = config["outdir"]
+    us_states = [s.upper() for s in config["us_states"]]
+    print(f"{outdir = }")
+    print(f"{us_states = }")
+    
 
     named_data = {focus_name:focused_variants, "Combined":combined_variants, "All":all_variants}
     prediction_start = None
@@ -509,7 +538,7 @@ def main(
             for roll in range(2):
                 plot_gt(stack, roll, data, name, st_lookup_csv, us_subplot_grid_csv, outdir_path)
                 
-            plot_predictions(stack, data, name, st_lookup_csv, us_subplot_grid_csv, prediction_start, outdir_path)        
+            plot_predictions(stack, data, name, us_states, st_lookup_csv, us_subplot_grid_csv, prediction_start, outdir_path)        
 
 if __name__ == "__main__":
     app()
