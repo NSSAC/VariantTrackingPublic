@@ -316,8 +316,10 @@ def plot_gt(stackplot, rolling, data, name, st_lookup_csv="/scif/apps/State_ST_f
     plt.savefig(str(plot_file3_path), dpi=100, bbox_inches="tight", facecolor="white")
     plt.close()
 
-def plot_predictions(stackplot, data, name, states = ['VA','GA','MN','WA','MA','US'],st_lookup_csv="/scif/apps/State_ST_fips.csv",
-                     plot_grid = True, us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv", prediction_start=None, plot_dir="output"):
+def plot_predictions(stackplot, data, name, states = ['VA','GA','MN','WA','MA','US'],plot_grid = True,
+                     st_lookup_csv="/scif/apps/State_ST_fips.csv",
+                     us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv", 
+                     prediction_start=None, plot_dir="output"):
 
     plot_dir_path = Path(plot_dir)
 
@@ -459,7 +461,7 @@ def proc_state_lookup(data_path="/scif/apps/State_ST_fips.csv"):
 def state_labels(label_in,label,label_out,data_path="/scif/apps/State_ST_fips.csv"):
     
     mapping = pd.read_csv(data_path, header=None, dtype={"2":str})
-    mapping[2] = state_to_stfips_df[2].astype(str).str.zfill(2)
+    mapping[2] = mapping[2].astype(str).str.zfill(2)
     cols= ['name','abbr','fips']
     mapping.columns = cols
     
@@ -477,6 +479,7 @@ def state_labels(label_in,label,label_out,data_path="/scif/apps/State_ST_fips.cs
 ### @use_json_config()
 def main(
     us_states: Annotated[str, typer.Option(help="(comma-separated list of state abbreviation(s)")] = ['VA','GA','MN','WA','MA','US'],
+    plot_grid: Annotated[str, typer.Option(help="(plot the US grid of all states)")] = "True",
     st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = "/scif/apps/State_ST_fips.csv",
     us_subplot_grid_csv: Annotated[str, typer.Option(help="US subplot grid csv path")] = "/scif/apps/us_subplot_grid.csv",
     indir: Annotated[str, typer.Option(help="input directory")] = "/scif/data/VTP_pull/",
@@ -484,8 +487,9 @@ def main(
     config: Annotated[str, typer.Option(help="json config file path")] = "vtp_config.json",
     ):
 
-    config = "vtp_config.json"
+    config = "/vtp_config.json"
     config_path = Path(config)
+    print("cwd",Path.cwd(),"    config path",config_path)
     config = dict()
     if config_path.exists():
         print("Reading config:",config_path)
@@ -525,6 +529,8 @@ def main(
     us_states = [s.upper() for s in config["us_states"]]
     print(f"{outdir = }")
     print(f"{us_states = }")
+    print(f"{us_subplot_grid_csv = }")
+    print(f"{plot_grid = }")
     
 
     named_data = {focus_name:focused_variants, "Combined":combined_variants, "All":all_variants}
@@ -538,7 +544,8 @@ def main(
             for roll in range(2):
                 plot_gt(stack, roll, data, name, st_lookup_csv, us_subplot_grid_csv, outdir_path)
                 
-            plot_predictions(stack, data, name, us_states, st_lookup_csv, us_subplot_grid_csv, prediction_start, outdir_path)        
+            plot_predictions(stack, data, name, us_states, plot_grid, 
+                             st_lookup_csv, us_subplot_grid_csv, prediction_start, outdir_path)        
 
 if __name__ == "__main__":
     app()
