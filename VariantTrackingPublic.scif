@@ -37,7 +37,6 @@ echo "Completed data pull"
 %appinstall VTP_plot_variant
 chmod -R +x $SCIF_APPBIN
 
-
 %apprun VTP_plot_variant
 mkdir -p $SCIF_APPDATA
 [ -f "$SCIF_APPDATA_VTP_pull/outbreak_info_variants_states_long.csv" ] || scif run VTP_pull
@@ -55,11 +54,13 @@ echo "Plotted the Variants"
 
 
 %apprun VTP_plot_variant_sciduct
-mkdir -p $SCIF_APPDATA
-pushd $SCIF_APPDATA
-mkdir -p input job output
-popd
-scif run VTP_plot_variant --outdir $SCIF_APPDATA/output
+#mkdir -p $SCIF_APPDATA
+#pushd $SCIF_APPDATA
+#mkdir -p input job output
+#popd
+
+cat $SCIF_APPDATA/job/job.json | jq .input > $SCIF_APPDATA/input/config.json
+scif run VTP_plot_variant --config $SCIF_APPDATA/input/config.json --outdir $SCIF_APPDATA/output
 
 
 %appinstall VTP_plot_strain

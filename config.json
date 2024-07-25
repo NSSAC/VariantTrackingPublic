@@ -1,17 +1,31 @@
 { "image_type": "apptainer+scif",
   "apps": [
     {
-      "name": "VariantTrackingPublic",
-      "app": "VariantTrackingPublic_sciduct",
+      "name": "VariantTrackingPublic_Plot_Variant",
+      "app": "VTP_plot_variant_sciduct",
       "binds": {
-        "input": "/scif/data/VariantTrackingPublic_sciduct/input",
-        "job": "/scif/data/VariantTrackingPublic_sciduct/job",
-        "output": "/scif/data/VariantTrackingPublic_sciduct/output"
+        "input": "/scif/data/VTP_plot_variant_sciduct/input",
+        "job": "/scif/data/VTP_plot_variant_sciduct/job",
+        "output": "/scif/data/VTP_plot_variant_sciduct/output"
       },
-      "description": "Varian Tracking",
+      "description": "Variant Tracking Variant Plotter",
       "input_files": [
       ],
       "input_schema": {
+	"type": "object",
+	"properties": {
+		"us_states": {
+			"type": "array",
+			"label": "US States",
+			"description": "List of states to plot variants for",
+			"items": {
+				"type": "string",
+				"enum": ["va","md","ny","ca","il","wa","tn","ga","fl"]
+			},
+			"minimum": 1
+		}
+	},
+	"required": ["us_states"]
       },
       "output_files": {
         "associateJobMeta": true,
@@ -44,5 +58,5 @@
   ],
   "description": "VariantTrackingPublic",
   "license": "Commercial",
-  "version": "0.4.4"
+  "version": "0.5.1"
 }
