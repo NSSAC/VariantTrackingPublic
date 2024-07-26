@@ -487,7 +487,7 @@ def main(
     config: Annotated[str, typer.Option(help="json config file path")] = "vtp_config.json",
     ):
 
-    config = "/vtp_config.json"
+    
     config_path = Path(config)
     print("cwd",Path.cwd(),"    config path",config_path)
     config = dict()
