@@ -31,19 +31,20 @@ chmod -R +x $SCIF_APPBIN
 mkdir -p $SCIF_APPDATA
 cd $SCIF_APPDATA
 # check for cache here
-if [ -d "/cache" ]; then
+if [ -d "/cache/" ]; then
+	mkdir -p /cache/VTP_pull
 	
 	# delete cache files older than 7 days
-	find /cache/ -type f -mtime +7 --exec rm {} \;
+	find /cache/VTP_pull/ -type f -mtime +7 --exec rm {} \;
 	
-	if [ -f "/cache/outbreak_info_variants_states_long.csv" ]; then
-		cp /cache/outbreak_info_variants_states_long.csv $SCIF_APPDATA/
+	if [ -f "/cache/VTP_pull/outbreak_info_variants_states_long.csv" ]; then
+		cp /cache/VTP_pull/outbreak_info_variants_states_long.csv $SCIF_APPDATA/
 	else
 		pull_outbreak_info_strain_data.py
 	fi
 
 	if [ -f "$SCIF_APPDATA/outbreak_info_variants_states_long.csv" ]; then
-		cp $SCIF_APPDATA/outbreak_info_variants_states_long.csv /cache/
+		cp $SCIF_APPDATA/outbreak_info_variants_states_long.csv /cache/VTP_pull/
 	else
 		echo "Error Pulling Variant Tracking data"
 		exit 1
