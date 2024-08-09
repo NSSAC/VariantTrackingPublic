@@ -32,6 +32,10 @@ mkdir -p $SCIF_APPDATA
 cd $SCIF_APPDATA
 # check for cache here
 if [ -d "/cache" ]; then
+	
+	# delete cache files older than 7 days
+	find /cache/ -type f -mtime +7 --exec rm {} \;
+	
 	if [ -f "/cache/outbreak_info_variants_states_long.csv" ]; then
 		cp /cache/outbreak_info_variants_states_long.csv $SCIF_APPDATA/
 	else
