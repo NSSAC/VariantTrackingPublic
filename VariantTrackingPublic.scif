@@ -30,8 +30,31 @@ chmod -R +x $SCIF_APPBIN
 %apprun VTP_pull
 mkdir -p $SCIF_APPDATA
 cd $SCIF_APPDATA
-pull_outbreak_info_strain_data.py
-echo "Completed data pull"
+# check for cache here
+if [ -d "/cache" ]; then
+	if [ -f "/cache/outbreak_info_variants_states_long.csv" ]; then
+		cp /cache/outbreak_info_variants_states_long.csv $SCIF_APPDATA/
+	else
+		pull_outbreak_info_strain_data.py
+	fi
+
+	if [ -f "$SCIF_APPDATA/outbreak_info_variants_states_long.csv" ]; then
+		cp $SCIF_APPDATA/outbreak_info_variants_states_long.csv /cache/
+	else
+		echo "Error Pulling Variant Tracking data"
+		exit 1
+	fi
+else
+	echo "Pull Data"
+	pull_outbreak_info_strain_data.py
+fi
+
+if [ -f "$SCIF_APPDATA/outbreak_info_variants_states_long.csv" ]; then
+	echo "Completed data pull"
+else
+	echo "Error pulling variant tracking data"
+	exit 1
+fi
 
 
 %appinstall VTP_plot_variant
@@ -39,29 +62,15 @@ chmod -R +x $SCIF_APPBIN
 
 %apprun VTP_plot_variant
 mkdir -p $SCIF_APPDATA
-[ -f "$SCIF_APPDATA_VTP_pull/outbreak_info_variants_states_long.csv" ] || scif run VTP_pull
 CMD="gisaid_style_variant_plotting.py $@"
 echo "running $CMD"
-$CMD
+scif run VTP_pull && $CMD
 echo "Completed variant plots"
 
-
-%apprun VTP_pull_and_plot
-scif run VTP_pull
-echo "Pulled the data"
-scif run VTP_plot_variant
-echo "Plotted the Variants"
-
-
 %apprun VTP_plot_variant_sciduct
-#mkdir -p $SCIF_APPDATA
-#pushd $SCIF_APPDATA
-#mkdir -p input job output
-#popd
-
-cat $SCIF_APPDATA/job/job.json | jq .input > $SCIF_APPDATA/input/config.json
-scif run VTP_plot_variant --config $SCIF_APPDATA/input/config.json --outdir $SCIF_APPDATA/output
-
+mkdir -p $SCIF_APPDATA
+cat /job/job.json | jq .input > $SCIF_APPDATA/config.json
+scif run VTP_plot_variant --config $SCIF_APPDATA/config.json --outdir $SCIF_APPDATA/
 
 %appinstall VTP_plot_strain
 chmod -R +x $SCIF_APPBIN
