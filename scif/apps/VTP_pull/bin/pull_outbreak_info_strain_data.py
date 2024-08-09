@@ -155,7 +155,7 @@ def get_state_time_series_outbreakinfo(state, represent, strain="B.1.617.2"):
     else:
         strains=strain
 
-    strains_query = " OR ".join(strain)
+    strains_query = " OR ".join(strains)
 
     #import pdb; pdb.set_trace()
     time.sleep(2)
