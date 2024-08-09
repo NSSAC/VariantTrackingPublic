@@ -17,6 +17,7 @@ import typer
 typer.main.get_command_name = lambda name: name # override click changing underscores to dashes
 from typing_extensions import Annotated
 from typer_config import use_json_config
+import json
 
 app = typer.Typer()
 """
