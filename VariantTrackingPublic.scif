@@ -35,7 +35,7 @@ if [ -d "/cache/" ]; then
 	mkdir -p /cache/VTP_pull
 	
 	# delete cache files older than 7 days
-	find /cache/VTP_pull/ -type f -mtime +7 --exec rm {} \;
+	find /cache/VTP_pull/ -type f -mtime +7 -delete
 	
 	if [ -f "/cache/VTP_pull/outbreak_info_variants_states_long.csv" ]; then
 		cp /cache/VTP_pull/outbreak_info_variants_states_long.csv $SCIF_APPDATA/
