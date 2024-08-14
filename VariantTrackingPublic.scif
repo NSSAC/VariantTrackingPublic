@@ -49,8 +49,10 @@ if [ -d "/cache/" ]; then
 	fi
 
 	if [ -f "$SCIF_APPDATA/outbreak_info_variants_states_long.csv" ]; then
-		echo "Adding pulled data to cache"
-		cp $SCIF_APPDATA/outbreak_info_variants_states_long.csv /cache/VTP_pull/
+		if [ ! -f "/cache/VTP_pull/outbreak_info_variants_states_long.csv" ]; then
+			echo "Adding pulled data to cache"
+			cp $SCIF_APPDATA/outbreak_info_variants_states_long.csv /cache/VTP_pull/
+                fi
 	else
 		echo "Error Pulling Variant Tracking data"
 		exit 1
