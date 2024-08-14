@@ -30,6 +30,7 @@ chmod -R +x $SCIF_APPBIN
 %apprun VTP_pull
 mkdir -p $SCIF_APPDATA
 cd $SCIF_APPDATA
+echo "Pulling VTP Data"
 # check for cache here
 if [ -d "/cache/" ]; then
 	mkdir -p /cache/VTP_pull
@@ -37,20 +38,25 @@ if [ -d "/cache/" ]; then
 	# delete cache files older than 7 days
 	find /cache/VTP_pull/ -type f -mtime +7 -delete
 	
+	echo "Checking for cached data..."
+
 	if [ -f "/cache/VTP_pull/outbreak_info_variants_states_long.csv" ]; then
+		echo "Found cached outbreak_info_variants_states_long.csv"
 		cp /cache/VTP_pull/outbreak_info_variants_states_long.csv $SCIF_APPDATA/
 	else
+		echo "No cached data found, pulling..."
 		pull_outbreak_info_strain_data.py
 	fi
 
 	if [ -f "$SCIF_APPDATA/outbreak_info_variants_states_long.csv" ]; then
+		echo "Adding pulled data to cache"
 		cp $SCIF_APPDATA/outbreak_info_variants_states_long.csv /cache/VTP_pull/
 	else
 		echo "Error Pulling Variant Tracking data"
 		exit 1
 	fi
 else
-	echo "Pull Data"
+	echo "Pulling data"
 	pull_outbreak_info_strain_data.py
 fi
 
@@ -68,8 +74,7 @@ chmod -R +x $SCIF_APPBIN
 %apprun VTP_plot_variant
 mkdir -p $SCIF_APPDATA
 CMD="gisaid_style_variant_plotting.py $@"
-echo "running $CMD"
-scif run VTP_pull && $CMD &&
+scif run VTP_pull && echo "Running $CMD" &&  $CMD &&
 echo "Completed variant plots"
 
 %apprun VTP_plot_variant_sciduct
