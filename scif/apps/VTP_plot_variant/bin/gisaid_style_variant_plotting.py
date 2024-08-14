@@ -479,7 +479,7 @@ def state_labels(label_in,label,label_out,data_path="/scif/apps/State_ST_fips.cs
 @app.command()
 ### @use_json_config()
 def main(
-    us_states: Annotated[str, typer.Option(help="(comma-separated list of state abbreviation(s)")] = "VA,GA,MN,WA,MA,US",
+    us_states: Annotated[str, typer.Option(help="(comma-separated list of state abbreviation(s)")] = None,
     plot_grid: Annotated[str, typer.Option(help="(plot the US grid of all states)")] = "True",
     st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = "/scif/apps/State_ST_fips.csv",
     us_subplot_grid_csv: Annotated[str, typer.Option(help="US subplot grid csv path")] = "/scif/apps/us_subplot_grid.csv",
