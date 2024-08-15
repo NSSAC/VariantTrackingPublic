@@ -34,7 +34,7 @@
         "type": "folder",
         "contents": [
           {
-            "match": "${MATCH}/VTP_plot_variant_sciduct/*.png",
+            "match": "${MATCH}/VTP_plot_variant_sciduct/*Omicron*.png",
             "type": "png",
             "isContainer": false
           }
