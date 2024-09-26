@@ -30,29 +30,12 @@ namer.enable_expansion()
 """Variant Focus Params"""
 focus_name = "Omicron"
 focus_rules = dict() # Applied before filtering of names below
-focus_names = (
-    "B.1.1.529",
-    "BQ.1","XBB",
-    "XBB.1.5",
-    "CH.1",
-    "XBB.1.9",
-    "XBB.1.16",
-    "XBB.2.3",
-    "EG.5",
-    "BA.2.86",
-    "HK.1",
-    "HV.1",
-    "N",
-    "JN.1",
-    "JN.1.7",
-    "JN.1.16",
-    "JN.1.18",
-    "LB.1",
-    "KP.1",
-    "KP.2",
-    "KP.3",
-    
-    )
+# focus_names = ("B.1.1.529", "BQ.1","XBB", "XBB.1.5", "CH.1", "XBB.1.9", "XBB.1.16", "XBB.2.3", "EG.5",
+#                "BA.2.86","HK.1", "HV.1","JN.1", "JN.1.7", "JN.1.16", "JN.1.18", "LB.1", "KP.1",
+#                "KP.2", "KP.3" )
+
+focus_names = ["XBB","BA.2.86","JN.1","JN.1.13","JN.1.18","KP.2","KP.2.3","KP.3","KP.3.1","LB.1","LP.1"]
+
 focus_rules=namer.partition_focus(focus_names)
 
 """Combined Lineages Params"""
@@ -235,7 +218,9 @@ def get_us_grid(data_path="/scif/apps/us_subplot_grid.csv"):
     # state_hhs['HHS'] = state_hhs.HHS.apply(lambda x: 'HHS Region {}'.format(x))
     return pd.read_csv(str(data_path))
 
-def plot_gt(stackplot, rolling, data, name, st_lookup_csv="/scif/apps/State_ST_fips.csv", us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv", plot_dir="output"):
+def plot_gt(stackplot, rolling, data, name, states = ['VA','US'], 
+            st_lookup_csv="/scif/apps/State_ST_fips.csv", 
+            us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv", plot_dir="output"):
 
     plot_dir_path = Path(plot_dir)
     
@@ -245,134 +230,154 @@ def plot_gt(stackplot, rolling, data, name, st_lookup_csv="/scif/apps/State_ST_f
     stackplot_str = "stackplot" if stackplot else "lines"
     stackplot_str = rolling_str + "_" + stackplot_str
 
-    us_df = get_us_grid(us_subplot_grid_csv)
-    fig = plt.figure(figsize=(54,36)) 
-    gs = fig.add_gridspec(8,12)
-    
     if name in ["Combined", "All"]:
         start_at = "2021-01-01"
     else:
         #start_at = pd.to_datetime("now") - np.timedelta64(5, "M")
         start_at = pd.to_datetime("now", utc=False) - np.timedelta64(26, "W")
-
-
-    us_ax = fig.add_subplot(gs[0:2, 7:9])
-    plot_state_variants("US", us_ax, data, stackplot=stackplot, rolling=rolling, start_at=start_at)
-    us_ax.set_title("United States", fontsize=30)
-    us_ax.set_ylabel("Prevalence", fontsize=24)
-    us_ax.set_ylim(0,1.05)
-    us_ax.get_legend().remove()
-
-    for r in range(8):
-        for c in range(12):
-            mask = (us_df.Row==r)&(us_df.Column==c)
-
-            if len(us_df[mask])==0: # and not unseen_regions:
-                pass
-            else:
-                ax = fig.add_subplot(gs[r,c])
-                state = us_df[mask]['Name'].values[0]
-                fips = state_to_stfips[state]
-                try:
-                    plot_state_variants(fips, ax, data, stackplot=stackplot, rolling=rolling, start_at=start_at)
-                except:
-                    ax.set_visible(False)
-                    continue
-                ax.set_title(state, fontsize=30)
-                ax.set_ylabel("Prevalence", fontsize=24)
-                ax.set_ylim(0,1.05)
-                h1, l1 = ax.get_legend_handles_labels()
-                ax.get_legend().remove()
-
-    fig.autofmt_xdate()
-    # fig.legend(h1[::-1], l1[::-1], bbox_to_anchor=(0.45, 1), fontsize=32)
-    fig.legend(h1[::-1], l1[::-1], loc='center left', fontsize=32)
     
-    plt.tight_layout()
-    plot_file1_path = plot_dir_path / f"voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png"
-    plt.savefig(str(plot_file1_path), dpi=100, bbox_inches="tight", facecolor="white")
-    plt.close()
     
-    fig, ax = plt.subplots(figsize=(10,8))
-    plot_state_variants("51", ax, data, stackplot=stackplot, rolling=rolling, start_at=start_at)
-    ax.set_title("Virginia", fontsize=30)
-    ax.set_ylabel("Prevalence", fontsize=24)
-    ax.set_ylim(0,1.05)
-    ax.legend(loc="upper left")
-    fig.autofmt_xdate()
-    plt.tight_layout()
-    plot_file2_path = plot_dir_path / f"VA_only_voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png"
-    plt.savefig(str(plot_file2_path), dpi=100, bbox_inches="tight", facecolor="white")
-    plt.close()
-    
-    fig, ax = plt.subplots(figsize=(10,8))
-    plot_state_variants("US", ax, data, stackplot=stackplot, rolling=rolling, start_at=start_at)
-    ax.set_title("United States", fontsize=30)
-    ax.set_ylabel("Prevalence", fontsize=24)
-    ax.set_ylim(0,1.05)
-    ax.legend(loc="upper left")
-    fig.autofmt_xdate()
-    plt.tight_layout()
-    plot_file3_path = plot_dir_path / f"US_only_voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png"
-    plt.savefig(str(plot_file3_path), dpi=100, bbox_inches="tight", facecolor="white")
-    plt.close()
+    ###  Plotting Loop
+    for state in states:
+        if state == 'US_GRID':
 
-def plot_predictions(stackplot, data, name, states = ['VA','GA','MN','WA','MA','US'],plot_grid = True,
+    
+            us_df = get_us_grid(us_subplot_grid_csv)
+            fig = plt.figure(figsize=(54,36)) 
+            gs = fig.add_gridspec(8,12)
+
+            us_ax = fig.add_subplot(gs[0:2, 7:9])
+            plot_state_variants("US", us_ax, data, stackplot=stackplot, rolling=rolling, start_at=start_at)
+            us_ax.set_title("United States", fontsize=30)
+            us_ax.set_ylabel("Prevalence", fontsize=24)
+            us_ax.set_ylim(0,1.05)
+            us_ax.get_legend().remove()
+
+            for r in range(8):
+                for c in range(12):
+                    mask = (us_df.Row==r)&(us_df.Column==c)
+
+                    if len(us_df[mask])==0: # and not unseen_regions:
+                        pass
+                    else:
+                        ax = fig.add_subplot(gs[r,c])
+                        state = us_df[mask]['Name'].values[0]
+                        fips = state_to_stfips[state]
+                        try:
+                            plot_state_variants(fips, ax, data, stackplot=stackplot, rolling=rolling, start_at=start_at)
+                        except:
+                            ax.set_visible(False)
+                            continue
+                        ax.set_title(state, fontsize=30)
+                        ax.set_ylabel("Prevalence", fontsize=24)
+                        ax.set_ylim(0,1.05)
+                        h1, l1 = ax.get_legend_handles_labels()
+                        ax.get_legend().remove()
+
+            fig.autofmt_xdate()
+            # fig.legend(h1[::-1], l1[::-1], bbox_to_anchor=(0.45, 1), fontsize=32)
+            fig.legend(h1[::-1], l1[::-1], loc='center left', fontsize=32)
+
+            plt.tight_layout()
+            plot_file1_path = plot_dir_path / f"voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png"
+            plt.savefig(str(plot_file1_path), dpi=100, bbox_inches="tight", facecolor="white")
+            plt.close()
+
+        ### Plot US alone
+        if state == 'US':
+    
+            fig, ax = plt.subplots(figsize=(10,8))
+            plot_state_variants("US", ax, data, stackplot=stackplot, rolling=rolling, start_at=start_at)
+            ax.set_title("United States", fontsize=30)
+            ax.set_ylabel("Prevalence", fontsize=24)
+            ax.set_ylim(0,1.05)
+            ax.legend(loc="upper left")
+            fig.autofmt_xdate()
+            plt.tight_layout()
+            plot_file3_path = plot_dir_path / f"US_only_voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png"
+            plt.savefig(str(plot_file3_path), dpi=100, bbox_inches="tight", facecolor="white")
+            plt.close()
+        
+        ### Plot individual states
+        else:
+            st_name = state_labels('abbr',state,'name')
+            st_fips = state_labels('abbr',state,'fips')
+    
+    
+            fig, ax = plt.subplots(figsize=(10,8))
+            plot_state_variants(st_fips, ax, data, stackplot=stackplot, rolling=rolling, start_at=start_at)
+            ax.set_title(st_name, fontsize=30)
+            ax.set_ylabel("Prevalence", fontsize=24)
+            ax.set_ylim(0,1.05)
+            ax.legend(loc="upper left")
+            fig.autofmt_xdate()
+            plt.tight_layout()
+            plot_file2_path = plot_dir_path / f"{state}_only_voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png"
+            plt.savefig(str(plot_file2_path), dpi=100, bbox_inches="tight", facecolor="white")
+            plt.close()
+
+
+def plot_predictions(stackplot, data, name, states = ['VA','US'],
                      st_lookup_csv="/scif/apps/State_ST_fips.csv",
                      us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv", 
                      prediction_start=None, plot_dir="output"):
 
     plot_dir_path = Path(plot_dir)
 
-    state_to_stfips, _, _,_ = proc_state_lookup(st_lookup_csv)
+    state_to_stfips, state_to_state_abbr, stfips_to_state_abbr, stfips_to_state = proc_state_lookup(st_lookup_csv)
 
     state_preds = []
     dates = []
     stackplot_str = "stackplot" if stackplot else "lines"
-    
-    us_df = get_us_grid(us_subplot_grid_csv)
-    fig = plt.figure(figsize=(54,36)) 
-    gs = fig.add_gridspec(8,12)
 
-    us_ax = fig.add_subplot(gs[0:2, 7:9])
-    plot_variant_predictions("US", us_ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
-    us_ax.set_title("United States", fontsize=32)
-    us_ax.set_ylabel("Prevalence", fontsize=24)
-    us_ax.get_legend().remove()
-
-    for r in range(8):
-        for c in range(12):
-            mask = (us_df.Row==r)&(us_df.Column==c)
-
-            if len(us_df[mask])==0: # and not unseen_regions:
-                pass
-            else:
-                ax = fig.add_subplot(gs[r,c])
-                state = us_df[mask]['Name'].values[0]
-                fips = state_to_stfips[state]
-                try:
-                    h1, l1, samples, above_5_date_6172, variants = plot_variant_predictions(fips, ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
-                    dates.append((fips, above_5_date_6172))
-                    state_preds.append((state, variants))
-                except:
-                    ax.set_visible(False)
-                    continue
-                ax.set_title(f"{state}", fontsize=30)
-                ax.set_ylabel("Prevalence", fontsize=24)
-                ax.get_legend().remove()
-                
-    fig.autofmt_xdate()
-    fig.legend(h1[::-1], l1[::-1], bbox_to_anchor=(0.45, 1), fontsize=32)
-    plt.tight_layout()
-    plot_file1_path = plot_dir_path / f"voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png"
-    plt.savefig(str(plot_file1_path), dpi=100, bbox_inches="tight", facecolor="white")
-    plt.close()
     
-    
-    
-    ###  Plot individual states
+    ###  Plotting Loop
     for state in states:
-        
+        if state == 'US_GRID':
+    
+            ###  Plot US grid 
+
+            us_df = get_us_grid(us_subplot_grid_csv)
+            fig = plt.figure(figsize=(54,36)) 
+            gs = fig.add_gridspec(8,12)
+
+            us_ax = fig.add_subplot(gs[0:2, 7:9])
+            plot_variant_predictions("US", us_ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
+            us_ax.set_title("United States", fontsize=32)
+            us_ax.set_ylabel("Prevalence", fontsize=24)
+            us_ax.get_legend().remove()
+
+            for r in range(8):
+                for c in range(12):
+                    mask = (us_df.Row==r)&(us_df.Column==c)
+
+                    if len(us_df[mask])==0: # and not unseen_regions:
+                        pass
+                    else:
+                        ax = fig.add_subplot(gs[r,c])
+                        state = us_df[mask]['Name'].values[0]
+                        fips = state_to_stfips[state]
+                        try:
+                            h1, l1, samples, above_5_date_6172, variants = plot_variant_predictions(fips, ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
+                            dates.append((fips, above_5_date_6172))
+                            state_preds.append((state, variants))
+                        except:
+                            ax.set_visible(False)
+                            continue
+                        ax.set_title(f"{state}", fontsize=30)
+                        ax.set_ylabel("Prevalence", fontsize=24)
+                        ax.get_legend().remove()
+
+            fig.autofmt_xdate()
+            fig.legend(h1[::-1], l1[::-1], bbox_to_anchor=(0.45, 1), fontsize=32)
+            plt.tight_layout()
+            plot_file1_path = plot_dir_path / f"{state}_voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png"
+            plt.savefig(str(plot_file1_path), dpi=100, bbox_inches="tight", facecolor="white")
+            plt.close()
+    
+    
+    
+        ###  Plot US alone
         if state == 'US':
             fig, ax = plt.subplots(figsize=(10,8))
             h1, l1, _, _, _ = plot_variant_predictions("US", ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
@@ -381,16 +386,17 @@ def plot_predictions(stackplot, data, name, states = ['VA','GA','MN','WA','MA','
             ax.legend(h1, l1, loc="upper left")
             fig.autofmt_xdate()
             plt.tight_layout()
-            plot_file3_path = plot_dir_path / f"US_only_voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png"
+            plot_file3_path = plot_dir_path / f"{state}_only_voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png"
             plt.savefig(str(plot_file3_path), dpi=100, bbox_inches="tight", facecolor="white")
             plt.close()       
         
+        ###  Plot individual states
         else:
             st_name = state_labels('abbr',state,'name')
             st_fips = state_labels('abbr',state,'fips')
 
             fig, ax = plt.subplots(figsize=(10,8))
-            h1, l1, _, above_5_date_6172, _ = plot_variant_predictions(fips, ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
+            h1, l1, _, above_5_date_6172, _ = plot_variant_predictions(st_fips, ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
             ax.set_title(st_name, fontsize=30)
             ax.set_ylabel("Prevalence", fontsize=24)
             ax.legend(h1, l1, loc="upper left")
@@ -467,7 +473,7 @@ def state_labels(label_in,label,label_out,data_path="/scif/apps/State_ST_fips.cs
     mapping.columns = cols
     
     if (label_in in cols) & (label_out in cols):
-        output = mapping[mapping[label_in] == 'VA'][label_out].values[0]
+        output = mapping[mapping[label_in] == label][label_out].values[0]
     else:
         output = ''
     
@@ -534,7 +540,7 @@ def main(
     print(f"{plot_grid = }")
     
 
-    named_data = {focus_name:focused_variants, "Combined":combined_variants, "All":all_variants}
+    named_data = {focus_name:focused_variants, "Combined":combined_variants}
     prediction_start = None
     
 
@@ -543,9 +549,9 @@ def main(
         print("On", name)
         for stack in range(2):
             for roll in range(2):
-                plot_gt(stack, roll, data, name, st_lookup_csv, us_subplot_grid_csv, outdir_path)
+                plot_gt(stack, roll, data, name, us_states, st_lookup_csv, us_subplot_grid_csv, outdir_path)
                 
-            plot_predictions(stack, data, name, us_states, plot_grid, 
+            plot_predictions(stack, data, name, us_states, 
                              st_lookup_csv, us_subplot_grid_csv, prediction_start, outdir_path)        
 
 if __name__ == "__main__":
