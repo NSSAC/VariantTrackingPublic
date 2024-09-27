@@ -4,9 +4,9 @@
       "name": "VariantTrackingPublic_Plot_Variant",
       "app": "VTP_plot_variant_sciduct",
       "binds": {
-        "input": "/input",
-        "job": "/job",
-        "output": "/scif/data",
+        "input": "/scif/data/VTP_plot_variant_sciduct/input",
+        "job": "/scif/data/VTP_plot_variant_sciduct/job",
+        "output": "/scif/data/VTP_plot_variant_sciduct/output",
 	"container_cache": "/cache"
       },
       "description": "Variant Tracking Variant Plotter.  This job pulls fresh data from public repositories, analyzes it, and then plots variant prevalence for the selected locations along with providing short term forecasts for the prevalence.",
@@ -60,5 +60,5 @@
   ],
   "description": "VariantTrackingPublic",
   "license": "Commercial",
-  "version": "0.6.1"
+  "version": "0.6.2"
 }
