@@ -9,7 +9,7 @@
         "output": "/scif/data",
 	"container_cache": "/cache"
       },
-      "description": "Variant Tracking Variant Plotter",
+      "description": "Variant Tracking Variant Plotter.  This job pulls fresh data from public repositories, analyzes it, and then plots variant prevalence for the selected locations along with providing short term forecasts for the prevalence.",
       "input_files": [
       ],
       "input_schema": {
@@ -37,7 +37,12 @@
             "match": "${MATCH}/VTP_plot_variant_sciduct/*Omicron*.png",
             "type": "png",
             "isContainer": false
-          }
+          },
+          {
+            "match": "${MATCH}/predicted_variants*csv",
+            "type": "csv",
+            "isContainer": false
+          }            
 	]
       },
       "output_schema": {
