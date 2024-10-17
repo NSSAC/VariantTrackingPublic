@@ -1,4 +1,6 @@
-{"us_states": "VA,GA,MN,WA,MA,US",
+{"us_states": ["VA","GA"],
+ "user_var_list": "BA.2,BA.4,BA.5,JN.1,XEC",
+ "num_weeks_to_plot": "26",
  "st_lookup_csv": "/scif/apps/State_ST_fips.csv",
  "us_subplot_grid_csv": "/scif/apps/us_subplot_grid.csv",
  "indir": "/scif/data/VTP_pull/",

@@ -24,6 +24,16 @@
 				"enum": ["us","us_grid","al","ak","az","ar","ca","co","ct","de","dc","fl","ga","hi","id","il","in","ia","ks","ky","la","me","md","ma","mi","mn","ms","mo","mt","ne","nv","nh","nj","nm","ny","nc","nd","oh","ok","or","pa","ri","sc","sd","tn","tx","ut","vt","va","vi","wa","wv","wi","wy"]
 			},
 			"minimum": 1
+		},
+        "user_var_list": {
+			"type": "string",
+			"label": "Variant List for plotting (comma separated)",
+			"description": "List of variants to plot, MUST be comma separated (optional, default focus list may be out of date)",
+		},
+        "num_weeks_to_plot": {
+			"type": "string",
+			"label": "Number of weeks from current date to plot",
+			"description": "Number of weeks from now to plot from.  For example if you enter 12, the x-axis will start with the date 12 weeks from today till present",
 		}
 	},
 	"required": ["us_states"]
@@ -60,5 +70,5 @@
   ],
   "description": "VariantTrackingPublic",
   "license": "Commercial",
-  "version": "0.6.1"
+  "version": "0.0.0"
 }

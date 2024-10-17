@@ -62,7 +62,20 @@ From command line on Rivanna directly:
 ```
 apptainer run --bind=output:/scif/data varianttrackingpublic_0.4.sif run VTP_plot_variant
 ```
+or with binding for running a locally modified python script with commandline
+```
+apptainer run --bind=scif/apps/VTP_plot_variant/bin:/scif/apps/VTP_plot_variant:/scif/data varianttrackingpublic_0.7.sif run VTP_plot_variant --us_states VA,GA --use.4,BA.5,JN.1,XEC
+```
 
+For debugging you can shell into the container and execute scripts directly
+Shelling in:
+```
+apptainer run --bind .:/local --bind=scif/apps/VTP_plot_variant/bin:/scif/appsbin --bind=output:/scif/data varianttrackingpublic_0.7.sif shell VTP_plot_variant
+```
+and exectuting inside
+```
+Apptainer> /scif/apps/VTP_plot_variant/bin/gisaid_style_variant_plotting.py --config /local/vtp_config.json
+```
 
 Make sure to commit and push any working updates to Github (including corresponding changes to the
 [app recipe](VariantTrackingPublic.scif) and the Sciduct [config.json](config.json) file.

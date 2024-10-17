@@ -34,7 +34,7 @@ focus_rules = dict() # Applied before filtering of names below
 #                "BA.2.86","HK.1", "HV.1","JN.1", "JN.1.7", "JN.1.16", "JN.1.18", "LB.1", "KP.1",
 #                "KP.2", "KP.3" )
 
-focus_names = ["XBB","BA.2.86","JN.1","JN.1.13","JN.1.18","KP.2","KP.2.3","KP.3","KP.3.1","LB.1","LP.1"]
+focus_names = ["BA.2.86","JN.1","JN.1.13","JN.1.18","KP.2","KP.2.3","KP.3","KP.3.1","LB.1","LP.1","XEC"]
 
 focus_rules=namer.partition_focus(focus_names)
 
@@ -219,7 +219,7 @@ def get_us_grid(data_path="/scif/apps/us_subplot_grid.csv"):
     # state_hhs['HHS'] = state_hhs.HHS.apply(lambda x: 'HHS Region {}'.format(x))
     return pd.read_csv(str(data_path))
 
-def plot_gt(stackplot, rolling, data, name, us_states = ['VA','US'], 
+def plot_gt(stackplot, rolling, data, name, us_states = ['VA','US'], start_at = None,
             st_lookup_csv="/scif/apps/State_ST_fips.csv", 
             us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv", plot_dir="output"):
 
@@ -231,11 +231,16 @@ def plot_gt(stackplot, rolling, data, name, us_states = ['VA','US'],
     stackplot_str = "stackplot" if stackplot else "lines"
     stackplot_str = rolling_str + "_" + stackplot_str
 
+    if start_at:
+        print("Plotting GT",start_at)
+    else:
+        start_at = pd.to_datetime("now", utc=False) - np.timedelta64(26, "W")
+    
     if name in ["Combined", "All"]:
         start_at = "2021-01-01"
-    else:
-        #start_at = pd.to_datetime("now") - np.timedelta64(5, "M")
-        start_at = pd.to_datetime("now", utc=False) - np.timedelta64(26, "W")
+    # else:
+    #     #start_at = pd.to_datetime("now") - np.timedelta64(5, "M")
+    #     start_at = pd.to_datetime("now", utc=False) - np.timedelta64(26, "W")
     
     
     ###  Plotting Loop
@@ -492,6 +497,8 @@ def state_labels(label_in,label,label_out,data_path="/scif/apps/State_ST_fips.cs
 def main(
     us_states: Annotated[str, typer.Option(help="(comma-separated list of state abbreviation(s)")] = None,
     plot_grid: Annotated[str, typer.Option(help="(plot the US grid of all states)")] = "True",
+    user_var_list: Annotated[str, typer.Option(help="(comma-separated list of variants to plot")] = None,
+    num_weeks_to_plot: Annotated[str, typer.Option(help="(number of weeks to plot")] = None,
     st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = "/scif/apps/State_ST_fips.csv",
     us_subplot_grid_csv: Annotated[str, typer.Option(help="US subplot grid csv path")] = "/scif/apps/us_subplot_grid.csv",
     indir: Annotated[str, typer.Option(help="input directory")] = "/scif/data/VTP_pull/",
@@ -517,6 +524,15 @@ def main(
         config["us_states"] = us_states.split(",")
     else:
         config.setdefault("us_states", ["VA"])
+    
+    if config["user_var_list"]:
+        config["user_var_list"] = list(x.rstrip().lstrip() for x in config["user_var_list"].split(","))
+
+    if user_var_list:
+        config["user_var_list"] = list(x.rstrip().lstrip() for x in user_var_list.split(","))
+    else:
+        config.setdefault("user_var_list", ["BA.2"])
+    
 
     
     in_data_path = Path(indir) / "outbreak_info_variants_states_long.csv"
@@ -525,39 +541,65 @@ def main(
     variants = variants.pivot_table(index=["fips","date"], columns = "lineage", values="lineage_count", aggfunc = "mean").fillna(0).sort_index()
     variants["other"] = other_count.max(axis=1) - variants.sum(axis=1)
 
+    
+    ###  make the lists of variants to plot
+    user_var_rules = dict()
+    user_var_rules = namer.partition_focus(config["user_var_list"])
+    
     focused_variants = aggregate_with_aliases(focus_rules, focus_names, variants)
+    user_variants = aggregate_with_aliases(user_var_rules, config["user_var_list"], variants)
     combined_variants = aggregate_with_aliases(combined_rules, combined_names, variants)
-    all_variants = aggregate_with_aliases(all_rules, all_names, variants)
+    #all_variants = aggregate_with_aliases(all_rules, all_names, variants)
 
     outdir_path = Path(outdir)
     outdir_path.mkdir(exist_ok=True, parents=True)
-    focused_variants.reset_index().to_csv(str(outdir_path / "variantsfocused_variants.csv"), index=False)
+    focused_variants.reset_index().to_csv(str(outdir_path / "focused_variants.csv"), index=False)
+    user_variants.reset_index().to_csv(str(outdir_path / "user_provided_variants.csv"), index=False)
     combined_variants.reset_index().to_csv(str(outdir_path / "combined_variants.csv"), index=False)
-    all_variants.reset_index().to_csv(str(outdir_path / "all_variants.csv"), index=False)
+    #all_variants.reset_index().to_csv(str(outdir_path / "all_variants.csv"), index=False)
 
+    ## Setting up which variant lists to loop over and parse user list 
     
+    ## Variant lists to include (add user provided and / or fixed based on lists at top) 
+    if config["user_var_list"]:
+        named_data = {"User_Provided":user_variants, focus_name: focused_variants}
+    else:
+        named_data = {focus_name:focused_variants, "Combined":combined_variants}
 
+    ## Dates for plotting
+    if config["num_weeks_to_plot"]:
+        num_weeks = int(config["num_weeks_to_plot"])
+        start_date = pd.to_datetime("now", utc=False) - np.timedelta64(num_weeks, "W")
+    else:
+        start_date = None
+ 
+        
+    ### Report parameters of this run to STDOUT
     outdir = config["outdir"]
     us_states = [s.upper() for s in config["us_states"]]
+    user_var_list = [s.upper() for s in config["user_var_list"]]
     print(f"{outdir = }")
     print(f"{us_states = }")
+    print(f"{user_var_list = }")
+    print(f"{start_date = }")
     print(f"{us_subplot_grid_csv = }")
     print(f"{plot_grid = }")
     
+    print("configed user_var_list",config["user_var_list"])
+    print("prediction start",start_date)
 
-    named_data = {focus_name:focused_variants, "Combined":combined_variants}
-    prediction_start = None
     
-
+    # Main looping to plot permutations of visualizations
 
     for name, data in named_data.items():
         print("On", name)
         for stack in range(2):
             for roll in range(2):
-                plot_gt(stack, roll, data, name, us_states, st_lookup_csv, us_subplot_grid_csv, outdir_path)
+                plot_gt(stack, roll, data, name, us_states, start_date, 
+                        st_lookup_csv, us_subplot_grid_csv, outdir_path)
                 
             plot_predictions(stack, data, name, us_states, 
-                             st_lookup_csv, us_subplot_grid_csv, prediction_start, outdir_path)        
+                             st_lookup_csv, us_subplot_grid_csv, start_date, outdir_path)        
 
 if __name__ == "__main__":
     app()
