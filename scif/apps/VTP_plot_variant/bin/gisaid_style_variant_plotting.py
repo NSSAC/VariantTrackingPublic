@@ -221,7 +221,8 @@ def get_us_grid(data_path="/scif/apps/us_subplot_grid.csv"):
 
 def plot_gt(stackplot, rolling, data, name, us_states = ['VA','US'], start_at = None,
             st_lookup_csv="/scif/apps/State_ST_fips.csv", 
-            us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv", plot_dir="output"):
+            us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv", 
+            hhs_supplot_grid_csv="/scif/apps/hhs_subplot_grid.csv", plot_dir="output"):
 
     plot_dir_path = Path(plot_dir)
     
@@ -242,12 +243,11 @@ def plot_gt(stackplot, rolling, data, name, us_states = ['VA','US'], start_at = 
     #     #start_at = pd.to_datetime("now") - np.timedelta64(5, "M")
     #     start_at = pd.to_datetime("now", utc=False) - np.timedelta64(26, "W")
     
-    
+        
     ###  Plotting Loop
     for us_state in us_states:
         if us_state == 'US_GRID':
 
-    
             us_df = get_us_grid(us_subplot_grid_csv)
             fig = plt.figure(figsize=(54,36)) 
             gs = fig.add_gridspec(8,12)
@@ -289,6 +289,58 @@ def plot_gt(stackplot, rolling, data, name, us_states = ['VA','US'], start_at = 
             plt.savefig(str(plot_file1_path), dpi=100, bbox_inches="tight", facecolor="white")
             plt.close()
 
+        ## HHS grid
+        elif us_state == 'HHS_GRID':
+
+            ### Load the hhs grid and lookups for getting FIPS by HHS region 
+            hhs_grid = pd.read_csv(hhs_supplot_grid_csv)
+            st_lookup = pd.read_csv(st_lookup_csv,names=['Name','ST','fips'])
+            us_subplot = pd.read_csv(us_subplot_grid_csv)
+            lookups = us_subplot.merge(st_lookup)
+            
+            fig, axes = plt.subplots(3, 4, figsize=(32,24))
+
+            for r in range(3):
+                for c in range(4):
+                    mask = (hhs_grid.Row==r)&(hhs_grid.Column==c)
+                    ax = axes[r,c]                    
+                    try:
+                        ## set up mask for region to list of fips
+                        hhs_region = hhs_grid[mask]['Name'].values[0]
+                        hhs_id = hhs_grid[mask]['HHS'].values[0]
+                        hhs_fips = list(set(lookups[lookups.HHS == hhs_id]['fips'].astype(str).values))
+
+                        ## aggregate and name data for the region currently being plotted
+                        hhs_data = data.reset_index()
+                        hhs_data = hhs_data[hhs_data.fips.isin(hhs_fips)].groupby('date').sum()
+                        hhs_data.loc[:,'fips'] = hhs_region
+                        hhs_data.reset_index(inplace=True)
+                        hhs_data.set_index(['fips','date'],inplace=True)
+                        #print(hhs_region,hhs_fips,r,c)
+
+                        plot_state_variants(hhs_region, ax, hhs_data, stackplot=stackplot, rolling=rolling, start_at=start_at)
+                        h, l = ax.get_legend_handles_labels()
+                        ax.get_legend().remove()
+                        ax.set_title(f"{hhs_region}", fontsize=30)
+                        ax.set_ylabel("Prevalence", fontsize=24)
+                        
+                    except:
+                        #print("skipping",r,c)
+                        ax.set_visible(False)
+                        # continue
+                        
+
+            fig.autofmt_xdate()
+            fig.legend(h, l, bbox_to_anchor=(0.05,.33 ), fontsize=32)
+            #fig.legend(loc='lower left', fontsize=32)
+
+            plt.tight_layout()
+            plot_file1_path = plot_dir_path / f"{us_state}_voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png"
+            plt.savefig(str(plot_file1_path), dpi=100, bbox_inches="tight", facecolor="white")
+            plt.close()
+            
+            
+            
         ### Plot US alone
         elif us_state == 'US':
     
@@ -325,7 +377,8 @@ def plot_gt(stackplot, rolling, data, name, us_states = ['VA','US'], start_at = 
 
 def plot_predictions(stackplot, data, name, us_states = ['VA','US'],
                      st_lookup_csv="/scif/apps/State_ST_fips.csv",
-                     us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv", 
+                     us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv",
+                     hhs_supplot_grid_csv="/scif/apps/hhs_subplot_grid.csv",
                      prediction_start=None, plot_dir="output"):
 
     plot_dir_path = Path(plot_dir)
@@ -380,7 +433,62 @@ def plot_predictions(stackplot, data, name, us_states = ['VA','US'],
             plot_file1_path = plot_dir_path / f"{us_state}_voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png"
             plt.savefig(str(plot_file1_path), dpi=100, bbox_inches="tight", facecolor="white")
             plt.close()
-    
+
+        
+        ## HHS grid
+        elif us_state == 'HHS_GRID':
+
+            ### Load the hhs grid and lookups for getting FIPS by HHS region 
+            hhs_grid = pd.read_csv(hhs_supplot_grid_csv)
+            st_lookup = pd.read_csv(st_lookup_csv,names=['Name','ST','fips'])
+            us_subplot = pd.read_csv(us_subplot_grid_csv)
+            lookups = us_subplot.merge(st_lookup)
+            
+            fig, axes = plt.subplots(3, 4, figsize=(32,24))
+
+            for r in range(3):
+                for c in range(4):
+                    mask = (hhs_grid.Row==r)&(hhs_grid.Column==c)
+                    ax = axes[r,c]                    
+                    try:
+                        ## set up mask for region to list of fips
+                        hhs_region = hhs_grid[mask]['Name'].values[0]
+                        hhs_id = hhs_grid[mask]['HHS'].values[0]
+                        hhs_fips = list(set(lookups[lookups.HHS == hhs_id]['fips'].astype(str).values))
+
+                        ## aggregate and name data for the region currently being plotted
+                        hhs_data = data.reset_index()
+                        hhs_data = hhs_data[hhs_data.fips.isin(hhs_fips)].groupby('date').sum()
+                        hhs_data.loc[:,'fips'] = hhs_region
+                        hhs_data.reset_index(inplace=True)
+                        hhs_data.set_index(['fips','date'],inplace=True)
+                        print(hhs_region,hhs_fips,r,c)
+
+                        # plot_state_variants(hhs_region, ax, hhs_data, stackplot=stackplot, rolling=rolling, start_at=start_at)
+                        h, l, samples, above_5_date_6172, variants = plot_variant_predictions(hhs_region, ax, hhs_data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
+                        dates.append((hhs_region, above_5_date_6172))
+                        state_preds.append((hhs_region, variants))
+                        
+                        #h, l = ax.get_legend_handles_labels()
+                        ax.get_legend().remove()
+                        ax.set_title(f"{hhs_region}", fontsize=30)
+                        ax.set_ylabel("Prevalence", fontsize=24)
+                        
+                    except:
+                        #print("skipping",r,c)
+                        ax.set_visible(False)
+                        # continue
+                        
+
+            fig.autofmt_xdate()
+            fig.legend(h[::-1], l[::-1], bbox_to_anchor=(0.05,.33 ), fontsize=32)
+            #fig.legend(loc='lower left', fontsize=32)
+
+            plt.tight_layout()
+            plot_file1_path = plot_dir_path / f"{us_state}_voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png"
+            plt.savefig(str(plot_file1_path), dpi=100, bbox_inches="tight", facecolor="white")
+            plt.close()
+
     
     
         ###  Plot US alone
@@ -501,6 +609,7 @@ def main(
     num_weeks_to_plot: Annotated[str, typer.Option(help="(number of weeks to plot")] = None,
     st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = "/scif/apps/State_ST_fips.csv",
     us_subplot_grid_csv: Annotated[str, typer.Option(help="US subplot grid csv path")] = "/scif/apps/us_subplot_grid.csv",
+    hhs_subplot_grid_csv:  Annotated[str, typer.Option(help="HHS subplot grid csv path")] = "/scif/apps/hhs_subplot_grid.csv",
     indir: Annotated[str, typer.Option(help="input directory")] = "/scif/data/VTP_pull/",
     outdir: Annotated[str, typer.Option(help="output directory")] = "/scif/data/VTP_plot_variant/",
     config: Annotated[str, typer.Option(help="json config file path")] = "vtp_config.json",
@@ -583,12 +692,11 @@ def main(
     print(f"{user_var_list = }")
     print(f"{start_date = }")
     print(f"{us_subplot_grid_csv = }")
+    print(f"{config['hhs_subplot_grid_csv'] = }")
     print(f"{plot_grid = }")
-    
     print("configed user_var_list",config["user_var_list"])
-    print("prediction start",start_date)
 
-    
+    exit
     # Main looping to plot permutations of visualizations
 
     for name, data in named_data.items():
@@ -596,10 +704,10 @@ def main(
         for stack in range(2):
             for roll in range(2):
                 plot_gt(stack, roll, data, name, us_states, start_date, 
-                        st_lookup_csv, us_subplot_grid_csv, outdir_path)
+                        st_lookup_csv, us_subplot_grid_csv, config['hhs_subplot_grid_csv'], outdir_path)
                 
             plot_predictions(stack, data, name, us_states, 
-                             st_lookup_csv, us_subplot_grid_csv, start_date, outdir_path)        
+                             st_lookup_csv, us_subplot_grid_csv, config['hhs_subplot_grid_csv'], start_date, outdir_path)        
 
 if __name__ == "__main__":
     app()

@@ -28,12 +28,12 @@
         "user_var_list": {
 			"type": "string",
 			"label": "Variant List for plotting (comma separated)",
-			"description": "List of variants to plot, MUST be comma separated (optional, default focus list may be out of date)",
+			"description": "List of variants to plot, MUST be comma separated (optional, default focus list may be out of date)"
 		},
         "num_weeks_to_plot": {
 			"type": "string",
 			"label": "Number of weeks from current date to plot",
-			"description": "Number of weeks from now to plot from.  For example if you enter 12, the x-axis will start with the date 12 weeks from today till present",
+			"description": "Number of weeks from now to plot from.  For example if you enter 12, the x-axis will start with the date 12 weeks from today till present"
 		}
 	},
 	"required": ["us_states"]
