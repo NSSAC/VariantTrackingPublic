@@ -52,6 +52,11 @@
             "match": "${MATCH}/predicted_variants*csv",
             "type": "csv",
             "isContainer": false
+          },
+          {
+            "match": "${MATCH}/VTP_plot_variant_sciduct/*User_Provided*.png",
+            "type": "png",
+            "isContainer": false
           }            
 	]
       },
