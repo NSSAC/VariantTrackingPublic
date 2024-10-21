@@ -633,7 +633,7 @@ def main(
     if config_path.exists():
         print(f"Reading config: {str(config_path)}")
         with config_path.open() as fh:
-            config = config.update(json.load(fh))
+            config.update(json.load(fh))
 
     # if any CLI args come in to override the None default . . .
     if us_states:
