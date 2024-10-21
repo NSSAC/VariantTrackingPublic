@@ -601,49 +601,60 @@ def state_labels(label_in,label,label_out,data_path="/scif/apps/State_ST_fips.cs
 
 
 @app.command()
-### @use_json_config()
 def main(
     us_states: Annotated[str, typer.Option(help="(comma-separated list of state abbreviation(s)")] = None,
-    plot_grid: Annotated[str, typer.Option(help="(plot the US grid of all states)")] = "True",
+    plot_grid: Annotated[str, typer.Option(help="(plot the US grid of all states)")] = None,
     user_var_list: Annotated[str, typer.Option(help="(comma-separated list of variants to plot")] = None,
     num_weeks_to_plot: Annotated[str, typer.Option(help="(number of weeks to plot")] = None,
-    st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = "/scif/apps/State_ST_fips.csv",
-    us_subplot_grid_csv: Annotated[str, typer.Option(help="US subplot grid csv path")] = "/scif/apps/us_subplot_grid.csv",
-    hhs_subplot_grid_csv:  Annotated[str, typer.Option(help="HHS subplot grid csv path")] = "/scif/apps/hhs_subplot_grid.csv",
-    indir: Annotated[str, typer.Option(help="input directory")] = "/scif/data/VTP_pull/",
-    outdir: Annotated[str, typer.Option(help="output directory")] = "/scif/data/VTP_plot_variant/",
+    st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = None,
+    us_subplot_grid_csv: Annotated[str, typer.Option(help="US subplot grid csv path")] = None,
+    hhs_subplot_grid_csv:  Annotated[str, typer.Option(help="HHS subplot grid csv path")] = None,
+    indir: Annotated[str, typer.Option(help="input directory")] = None,
+    outdir: Annotated[str, typer.Option(help="output directory")] = None,
     config: Annotated[str, typer.Option(help="json config file path")] = "vtp_config.json",
     ):
 
-    
     config_path = Path(config)
-    print("cwd",Path.cwd(),"    config path",config_path)
-    config = dict()
-    if config_path.exists():
-        print("Reading config:",config_path)
-        with config_path.open() as fh:
-            config = json.load(fh)
 
+    config_default = {
+        "us_states": ["hhs_grid", "VA", "GA", "us_grid"],
+        "plot_grid": "True",
+        "user_var_list": ["BA.2", "JN.1", "JN.1.13", "KP.2", "KP.2.3", "KP.3", "LB.1", "LP.1,XEC"],
+        "num_weeks_to_plot": "26",
+        "st_lookup_csv": "/scif/apps/State_ST_fips.csv",
+        "us_subplot_grid_csv": "/scif/apps/us_subplot_grid.csv",
+        "hhs_subplot_grid_csv": "/scif/apps/hhs_subplot_grid.csv",
+        "indir": "/scif/data/VTP_pull",
+        "outdir": "/scif/data/VTP_plot_variant",
+    }
+
+    print(f"{Path.cwd()=}    {config_path=}")
+    config = config_default
+    if config_path.exists():
+        print(f"Reading config: {str(config_path)}")
+        with config_path.open() as fh:
+            config = config.update(json.load(fh))
+
+    # if any
+    if us_states:
+        config["us_states"] = [x.strip() for x in us_states.split(",")]
+    if plot_grid:
+        config["plot_grid"]
+    if user_var_list:
+        config["user_var_list"] = [x.strip() for x in user_var_list.split(",")]
+    if num_weeks_to_plot:
+        config["num_weeks_to_plot"] = num_weeks_to_plot
+    if st_lookup_csv:
+        config["st_lookup_csv"] = st_lookup_csv
+    if us_subplot_grid_csv:
+        config["us_subplot_grid_csv"] = us_subplot_grid_csv
+    if hhs_subplot_grid_csv:
+        config["hhs_subplot_grid_csv"] = hhs_subplot_grid_csv
+    if indir:
+        config["indir"] = indir
     if outdir:
         config["outdir"] = outdir
-    else:
-        config.setdefault("outdir", "/scif/data/VTP_pull")
 
-    if us_states:
-        config["us_states"] = us_states.split(",")
-    else:
-        config.setdefault("us_states", ["VA"])
-    
-    if config["user_var_list"]:
-        config["user_var_list"] = list(x.rstrip().lstrip() for x in config["user_var_list"].split(","))
-
-    if user_var_list:
-        config["user_var_list"] = list(x.rstrip().lstrip() for x in user_var_list.split(","))
-    else:
-        config.setdefault("user_var_list", ["BA.2"])
-    
-
-    
     in_data_path = Path(indir) / "outbreak_info_variants_states_long.csv"
     variants = pd.read_csv(str(in_data_path), dtype={"fips":str}, parse_dates=["date"], low_memory=False)
     other_count = variants.pivot_table(index=["date","fips"], columns = "lineage", values="total_count", aggfunc = "mean")
