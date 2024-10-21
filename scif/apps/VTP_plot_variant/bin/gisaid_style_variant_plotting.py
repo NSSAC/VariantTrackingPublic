@@ -639,7 +639,7 @@ def main(
     if us_states:
         config["us_states"] = [x.strip() for x in us_states.split(",")]
     if plot_grid:
-        config["plot_grid"]
+        config["plot_grid"] = plot_grid
     if user_var_list:
         config["user_var_list"] = [x.strip() for x in user_var_list.split(",")]
     if num_weeks_to_plot:
