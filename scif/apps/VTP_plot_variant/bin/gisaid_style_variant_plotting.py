@@ -635,7 +635,7 @@ def main(
         with config_path.open() as fh:
             config = config.update(json.load(fh))
 
-    # if any
+    # if any CLI args come in to override the None default . . .
     if us_states:
         config["us_states"] = [x.strip() for x in us_states.split(",")]
     if plot_grid:
