@@ -664,6 +664,7 @@ def main(
     
     ###  make the lists of variants to plot
     user_var_rules = dict()
+    config["user_var_list"] = [s.upper() for s in config["user_var_list"]]
     user_var_rules = namer.partition_focus(config["user_var_list"])
     
     focused_variants = aggregate_with_aliases(focus_rules, focus_names, variants)
@@ -692,15 +693,14 @@ def main(
         start_date = pd.to_datetime("now", utc=False) - np.timedelta64(num_weeks, "W")
     else:
         start_date = None
+
+    ### Regularize state / region names
+    config["us_states"] = [s.upper() for s in config["us_states"]]
  
         
     ### Report parameters of this run to STDOUT
-    outdir = config["outdir"]
-    us_states = [s.upper() for s in config["us_states"]]
-    user_var_list = [s.upper() for s in config["user_var_list"]]
-
     print(f"{config['indir'] = }")
-    print(f"{config['outdir'] = }")
+    print(f"{config['outdir'] = }",f"{outdir_path}")
     print(f"{config['us_states'] = }")
     print(f"{config['user_var_list'] = }")
     print(f"{config['num_weeks_to_plot'] = }",f"{start_date =}")
@@ -708,7 +708,6 @@ def main(
     print(f"{config['hhs_subplot_grid_csv'] = }")
     print(f"{config['plot_grid'] = }")
 
-    exit
     # Main looping to plot permutations of visualizations
 
     for name, data in named_data.items():
@@ -718,7 +717,7 @@ def main(
                 plot_gt(stack, roll, data, name, config['us_states'], start_date, 
                         config["st_lookup_csv"], config["us_subplot_grid_csv"], config['hhs_subplot_grid_csv'], outdir_path)
                 
-            plot_predictions(stack, data, name, us_states, 
+            plot_predictions(stack, data, name, config['us_states'], 
                              config["st_lookup_csv"], config["us_subplot_grid_csv"], config['hhs_subplot_grid_csv'], start_date, outdir_path)        
 
 if __name__ == "__main__":
