@@ -309,14 +309,14 @@ def plot_gt(stackplot, rolling, data, name, us_states = ['VA','US'], start_at = 
                         hhs_region = hhs_grid[mask]['Name'].values[0]
                         hhs_id = hhs_grid[mask]['HHS'].values[0]
                         hhs_fips = list(set(lookups[lookups.HHS == hhs_id]['fips'].astype(str).values))
-
+                        # print(hhs_region,hhs_fips,r,c)
+                        
                         ## aggregate and name data for the region currently being plotted
                         hhs_data = data.reset_index()
                         hhs_data = hhs_data[hhs_data.fips.isin(hhs_fips)].groupby('date').sum()
                         hhs_data.loc[:,'fips'] = hhs_region
                         hhs_data.reset_index(inplace=True)
                         hhs_data.set_index(['fips','date'],inplace=True)
-                        #print(hhs_region,hhs_fips,r,c)
 
                         plot_state_variants(hhs_region, ax, hhs_data, stackplot=stackplot, rolling=rolling, start_at=start_at)
                         h, l = ax.get_legend_handles_labels()
@@ -462,7 +462,7 @@ def plot_predictions(stackplot, data, name, us_states = ['VA','US'],
                         hhs_data.loc[:,'fips'] = hhs_region
                         hhs_data.reset_index(inplace=True)
                         hhs_data.set_index(['fips','date'],inplace=True)
-                        print(hhs_region,hhs_fips,r,c)
+                        #print(hhs_region,hhs_fips,r,c)
 
                         # plot_state_variants(hhs_region, ax, hhs_data, stackplot=stackplot, rolling=rolling, start_at=start_at)
                         h, l, samples, above_5_date_6172, variants = plot_variant_predictions(hhs_region, ax, hhs_data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
@@ -617,7 +617,7 @@ def main(
     config_path = Path(config)
 
     config_default = {
-        "us_states": ["hhs_grid", "VA", "GA", "us_grid"],
+        "us_states": ["HHS_GRID", "VA", "GA", "US_GRID"],
         "plot_grid": "True",
         "user_var_list": ["BA.2", "JN.1", "JN.1.13", "KP.2", "KP.2.3", "KP.3", "LB.1", "LP.1,XEC"],
         "num_weeks_to_plot": "26",
@@ -637,7 +637,7 @@ def main(
 
     # if any CLI args come in to override the None default . . .
     if us_states:
-        config["us_states"] = [x.strip() for x in us_states.split(",")]
+        config["us_states"] = [x.strip().upper() for x in us_states.split(",")]
     if plot_grid:
         config["plot_grid"] = plot_grid
     if user_var_list:
@@ -655,7 +655,7 @@ def main(
     if outdir:
         config["outdir"] = outdir
 
-    in_data_path = Path(indir) / "outbreak_info_variants_states_long.csv"
+    in_data_path = Path(config["indir"]) / "outbreak_info_variants_states_long.csv"
     variants = pd.read_csv(str(in_data_path), dtype={"fips":str}, parse_dates=["date"], low_memory=False)
     other_count = variants.pivot_table(index=["date","fips"], columns = "lineage", values="total_count", aggfunc = "mean")
     variants = variants.pivot_table(index=["fips","date"], columns = "lineage", values="lineage_count", aggfunc = "mean").fillna(0).sort_index()
@@ -671,7 +671,7 @@ def main(
     combined_variants = aggregate_with_aliases(combined_rules, combined_names, variants)
     #all_variants = aggregate_with_aliases(all_rules, all_names, variants)
 
-    outdir_path = Path(outdir)
+    outdir_path = Path(config["outdir"])
     outdir_path.mkdir(exist_ok=True, parents=True)
     focused_variants.reset_index().to_csv(str(outdir_path / "focused_variants.csv"), index=False)
     user_variants.reset_index().to_csv(str(outdir_path / "user_provided_variants.csv"), index=False)
@@ -698,14 +698,15 @@ def main(
     outdir = config["outdir"]
     us_states = [s.upper() for s in config["us_states"]]
     user_var_list = [s.upper() for s in config["user_var_list"]]
-    print(f"{outdir = }")
-    print(f"{us_states = }")
-    print(f"{user_var_list = }")
-    print(f"{start_date = }")
-    print(f"{us_subplot_grid_csv = }")
+
+    print(f"{config['indir'] = }")
+    print(f"{config['outdir'] = }")
+    print(f"{config['us_states'] = }")
+    print(f"{config['user_var_list'] = }")
+    print(f"{config['num_weeks_to_plot'] = }",f"{start_date =}")
+    print(f"{config['us_subplot_grid_csv'] = }")
     print(f"{config['hhs_subplot_grid_csv'] = }")
-    print(f"{plot_grid = }")
-    print("configed user_var_list",config["user_var_list"])
+    print(f"{config['plot_grid'] = }")
 
     exit
     # Main looping to plot permutations of visualizations
@@ -714,11 +715,11 @@ def main(
         print("On", name)
         for stack in range(2):
             for roll in range(2):
-                plot_gt(stack, roll, data, name, us_states, start_date, 
-                        st_lookup_csv, us_subplot_grid_csv, config['hhs_subplot_grid_csv'], outdir_path)
+                plot_gt(stack, roll, data, name, config['us_states'], start_date, 
+                        config["st_lookup_csv"], config["us_subplot_grid_csv"], config['hhs_subplot_grid_csv'], outdir_path)
                 
             plot_predictions(stack, data, name, us_states, 
-                             st_lookup_csv, us_subplot_grid_csv, config['hhs_subplot_grid_csv'], start_date, outdir_path)        
+                             config["st_lookup_csv"], config["us_subplot_grid_csv"], config['hhs_subplot_grid_csv'], start_date, outdir_path)        
 
 if __name__ == "__main__":
     app()
