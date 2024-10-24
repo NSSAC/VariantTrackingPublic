@@ -617,9 +617,9 @@ def main(
     config_path = Path(config)
 
     config_default = {
-        "us_states": ["HHS_GRID", "VA", "GA", "US_GRID"],
+        "us_states": ["HHS_GRID", "VA", "US_GRID"],
         "plot_grid": "True",
-        "user_var_list": ["BA.2", "JN.1", "JN.1.13", "KP.2", "KP.2.3", "KP.3", "LB.1", "LP.1,XEC"],
+        "user_var_list": ["BA.2", "JN.1", "JN.1.13", "KP.2", "KP.2.3", "KP.3", "LB.1", "LP.1","XEC"],
         "num_weeks_to_plot": "26",
         "st_lookup_csv": "/scif/apps/State_ST_fips.csv",
         "us_subplot_grid_csv": "/scif/apps/us_subplot_grid.csv",
@@ -634,8 +634,15 @@ def main(
         print(f"Reading config: {str(config_path)}")
         with config_path.open() as fh:
             config.update(json.load(fh))
+            
+    ### Regularize inputs from config file
+    if config["us_states"]:
+        config["us_states"] = [s.upper() for s in config["us_states"]]
+    if config["user_var_list"]:
+        config["user_var_list"] = [x.strip() for x in config["user_var_list"].split(",")]
 
-    # if any CLI args come in to override the None default . . .
+
+    # Process CLI args and override the file and defaults . . .
     if us_states:
         config["us_states"] = [x.strip().upper() for x in us_states.split(",")]
     if plot_grid:
@@ -654,49 +661,17 @@ def main(
         config["indir"] = indir
     if outdir:
         config["outdir"] = outdir
-
+        
+    ## Calculate other parameters from the provided inputs and echo before running anything
+    ### paths
     in_data_path = Path(config["indir"]) / "outbreak_info_variants_states_long.csv"
-    variants = pd.read_csv(str(in_data_path), dtype={"fips":str}, parse_dates=["date"], low_memory=False)
-    other_count = variants.pivot_table(index=["date","fips"], columns = "lineage", values="total_count", aggfunc = "mean")
-    variants = variants.pivot_table(index=["fips","date"], columns = "lineage", values="lineage_count", aggfunc = "mean").fillna(0).sort_index()
-    variants["other"] = other_count.max(axis=1) - variants.sum(axis=1)
-
-    
-    ###  make the lists of variants to plot
-    user_var_rules = dict()
-    config["user_var_list"] = [s.upper() for s in config["user_var_list"]]
-    user_var_rules = namer.partition_focus(config["user_var_list"])
-    
-    focused_variants = aggregate_with_aliases(focus_rules, focus_names, variants)
-    user_variants = aggregate_with_aliases(user_var_rules, config["user_var_list"], variants)
-    combined_variants = aggregate_with_aliases(combined_rules, combined_names, variants)
-    #all_variants = aggregate_with_aliases(all_rules, all_names, variants)
-
     outdir_path = Path(config["outdir"])
-    outdir_path.mkdir(exist_ok=True, parents=True)
-    focused_variants.reset_index().to_csv(str(outdir_path / "focused_variants.csv"), index=False)
-    user_variants.reset_index().to_csv(str(outdir_path / "user_provided_variants.csv"), index=False)
-    combined_variants.reset_index().to_csv(str(outdir_path / "combined_variants.csv"), index=False)
-    #all_variants.reset_index().to_csv(str(outdir_path / "all_variants.csv"), index=False)
-
-    ## Setting up which variant lists to loop over and parse user list 
-    
-    ## Variant lists to include (add user provided and / or fixed based on lists at top) 
-    if config["user_var_list"]:
-        named_data = {"User_Provided":user_variants, focus_name: focused_variants}
-    else:
-        named_data = {focus_name:focused_variants, "Combined":combined_variants}
-
     ## Dates for plotting
     if config["num_weeks_to_plot"]:
         num_weeks = int(config["num_weeks_to_plot"])
         start_date = pd.to_datetime("now", utc=False) - np.timedelta64(num_weeks, "W")
     else:
         start_date = None
-
-    ### Regularize state / region names
-    config["us_states"] = [s.upper() for s in config["us_states"]]
- 
         
     ### Report parameters of this run to STDOUT
     print(f"{config['indir'] = }")
@@ -707,8 +682,42 @@ def main(
     print(f"{config['us_subplot_grid_csv'] = }")
     print(f"{config['hhs_subplot_grid_csv'] = }")
     print(f"{config['plot_grid'] = }")
+    
+    ### Read input files and arrange for processing
+    # in_data_path = Path(config["indir"]) / "outbreak_info_variants_states_long.csv"
+    variants = pd.read_csv(str(in_data_path), dtype={"fips":str}, parse_dates=["date"], low_memory=False)
+    other_count = variants.pivot_table(index=["date","fips"], columns = "lineage", values="total_count", aggfunc = "mean")
+    variants = variants.pivot_table(index=["fips","date"], columns = "lineage", values="lineage_count", aggfunc = "mean").fillna(0).sort_index()
+    variants["other"] = other_count.max(axis=1) - variants.sum(axis=1)
 
-    # Main looping to plot permutations of visualizations
+    ###  Make the lists of variants to plot
+    user_var_rules = dict()
+    config["user_var_list"] = [s.upper() for s in config["user_var_list"]]
+    user_var_rules = namer.partition_focus(config["user_var_list"])
+    
+    focused_variants = aggregate_with_aliases(focus_rules, focus_names, variants)
+    user_variants = aggregate_with_aliases(user_var_rules, config["user_var_list"], variants)
+    combined_variants = aggregate_with_aliases(combined_rules, combined_names, variants)
+    #all_variants = aggregate_with_aliases(all_rules, all_names, variants)
+
+    ## Write the "clean variant count" data to file
+    outdir_path = Path(config["outdir"])
+    outdir_path.mkdir(exist_ok=True, parents=True)
+    focused_variants.reset_index().to_csv(str(outdir_path / "focused_variants.csv"), index=False)
+    user_variants.reset_index().to_csv(str(outdir_path / "user_provided_variants.csv"), index=False)
+    combined_variants.reset_index().to_csv(str(outdir_path / "combined_variants.csv"), index=False)
+    #all_variants.reset_index().to_csv(str(outdir_path / "all_variants.csv"), index=False)
+
+    ## Setting up which variant lists to loop over and parse user list 
+    ## Variant lists to include (add user provided and / or fixed based on lists at top) 
+    if config["user_var_list"]:
+        named_data = {"User_Provided":user_variants, focus_name: focused_variants}
+    else:
+        named_data = {focus_name:focused_variants, "Combined":combined_variants}
+
+
+    # MAIN EXECUTION LOOP
+    ### loops over variant list sets, type of plots, and levels of smoothing
 
     for name, data in named_data.items():
         print("On", name)
