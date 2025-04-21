@@ -32,8 +32,8 @@
 		},
         "num_weeks_to_plot": {
 			"type": "string",
-			"label": "Number of weeks from current date to plot",
-			"description": "Number of weeks from now to plot from.  For example if you enter 12, the x-axis will start with the date 12 weeks from today till present"
+			"label": "Number of weeks prior to current date to plot",
+			"description": "Number of weeks prior to now to plot from.  For example if you enter 12, the x-axis will start with the date 12 weeks from today till present"
 		}
 	},
 	"required": ["us_states"]
@@ -49,7 +49,7 @@
             "isContainer": false
           },
           {
-            "match": "${MATCH}/predicted_variants*csv",
+            "match": "${MATCH}/*predicted_variants*csv",
             "type": "csv",
             "isContainer": false
           },
