@@ -49,7 +49,7 @@
             "isContainer": false
           },
           {
-            "match": "${MATCH}/predicted_variants*csv",
+            "match": "${MATCH}/VTP_plot_variant_sciduct/predicted_variants*.csv",
             "type": "csv",
             "isContainer": false
           },
