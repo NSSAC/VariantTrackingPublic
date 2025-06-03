@@ -64,8 +64,8 @@
       },
       "resource_requirements": {
         "cores": 8,
-	"memory_per_core": 8192,
-        "timelimit": 1800
+	"memory_per_core": 16384,
+        "timelimit": 60
       }
     }
   ],
