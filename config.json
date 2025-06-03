@@ -49,7 +49,7 @@
             "isContainer": false
           },
           {
-            "match": "${MATCH}/*predicted_variants*csv",
+            "match": "${MATCH}/predicted_variants*csv",
             "type": "csv",
             "isContainer": false
           },
@@ -64,6 +64,7 @@
       },
       "resource_requirements": {
         "cores": 8,
+	"memory_per_core": 8192,
         "timelimit": 1800
       }
     }
