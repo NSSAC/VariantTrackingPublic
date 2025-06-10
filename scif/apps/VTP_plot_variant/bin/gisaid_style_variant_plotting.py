@@ -638,7 +638,7 @@ def main(
     ### Regularize inputs from config file
     if config["us_states"]:
         config["us_states"] = [s.upper() for s in config["us_states"]]
-    if config["user_var_list"]:
+    if type(config["user_var_list"]) is str:
         config["user_var_list"] = [x.strip() for x in config["user_var_list"].split(",")]
 
 
