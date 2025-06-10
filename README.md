@@ -64,7 +64,8 @@ apptainer run --bind=output:/scif/data varianttrackingpublic_0.4.sif run VTP_plo
 ```
 or with binding for running a locally modified python script with commandline
 ```
-apptainer run --bind=scif/apps/VTP_plot_variant/bin:/scif/apps/VTP_plot_variant:/scif/data varianttrackingpublic_0.7.sif run VTP_plot_variant --us_states VA,GA --use.4,BA.5,JN.1,XEC
+apptainer run --bind=scif/apps/VTP_plot_variant/bin:/scif/apps/VTP_plot_variant/bin --bind=output:/scif/data varianttrackingpublic_0.9.8.sif run VTP_plot_variant --us_states VA,GA --user_var_list LP.8.1,XFC,XEC,LF.7.7.2,LF.7,MC.10.1,LB.1.3.1,KP.3.1.1,XEC.4,PA.1,LF.7.7.1,NB.1.8
+
 ```
 
 For debugging you can shell into the container and execute scripts directly
