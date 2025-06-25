@@ -678,9 +678,20 @@ def main(
     if config["num_weeks_to_plot"]:
         num_weeks = int(config["num_weeks_to_plot"])
         start_date = pd.to_datetime("now", utc=False) - np.timedelta64(num_weeks, "W")
+        
+        ## if last_date provided, calculate "start_date" based on it, rather than today
+        if last_date:
+            try:
+                res = bool(parser.parse(last_date))
+            except ValueError:
+                res = False
+        if res:    
+            start_date = pd.to_datetime(last_date, utc=False) - np.timedelta64(num_weeks, "W")
     else:
         start_date = None
-        
+    
+    
+    
     ### Report parameters of this run to STDOUT
     print(f"{config['indir'] = }")
     print(f"{config['outdir'] = }",f"{outdir_path}")
