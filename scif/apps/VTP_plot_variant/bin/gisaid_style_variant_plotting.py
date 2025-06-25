@@ -502,7 +502,10 @@ def plot_predictions(stackplot, data, name, us_states = ['VA','US'],
             plt.tight_layout()
             plot_file3_path = plot_dir_path / f"{us_state}_only_voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png"
             plt.savefig(str(plot_file3_path), dpi=100, bbox_inches="tight", facecolor="white")
-            plt.close()       
+            plt.close()
+            
+            out_file_path = plot_dir_path /  f"{us_state}_predicted_variants_{name}.csv"
+            variants.to_csv(str(out_file_path))
         
         ###  Plot individual states
         else:
@@ -519,7 +522,7 @@ def plot_predictions(stackplot, data, name, us_states = ['VA','US'],
             plot_file2_path = plot_dir_path / f"{us_state}_only_voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png"
             plt.savefig(str(plot_file2_path), dpi=100, bbox_inches="tight", facecolor="white")
             
-            out_file_path = plot_dir_path / f"predicted_variants_{us_state}.csv"
+            out_file_path = plot_dir_path / f"{us_state}_predicted_variants_{name}.csv"
             variants.to_csv(str(out_file_path))
             
             plt.close()
@@ -711,7 +714,7 @@ def main(
     ## Setting up which variant lists to loop over and parse user list 
     ## Variant lists to include (add user provided and / or fixed based on lists at top) 
     if config["user_var_list"]:
-        named_data = {"User_Provided":user_variants, focus_name: focused_variants}
+        named_data = {"User_Provided":user_variants}
     else:
         named_data = {focus_name:focused_variants, "Combined":combined_variants}
 
