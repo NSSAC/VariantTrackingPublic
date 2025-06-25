@@ -18,6 +18,7 @@ typer.main.get_command_name = lambda name: name # override click changing unders
 from typing_extensions import Annotated
 from typer_config import use_json_config
 import json
+from dateutil import parser
 
 app = typer.Typer()
 """
@@ -608,7 +609,8 @@ def main(
     us_states: Annotated[str, typer.Option(help="(comma-separated list of state abbreviation(s)")] = None,
     plot_grid: Annotated[str, typer.Option(help="(plot the US grid of all states)")] = None,
     user_var_list: Annotated[str, typer.Option(help="(comma-separated list of variants to plot")] = None,
-    num_weeks_to_plot: Annotated[str, typer.Option(help="(number of weeks to plot")] = None,
+    num_weeks_to_plot: Annotated[str, typer.Option(help="(number of weeks to plot)")] = None,
+    last_date: Annotated[str, typer.Option(help="(Last date of data to consider, default to today if None given)")] = None,
     st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = None,
     us_subplot_grid_csv: Annotated[str, typer.Option(help="US subplot grid csv path")] = None,
     hhs_subplot_grid_csv:  Annotated[str, typer.Option(help="HHS subplot grid csv path")] = None,
@@ -624,6 +626,7 @@ def main(
         "plot_grid": "True",
         "user_var_list": ["BA.2", "JN.1", "JN.1.13", "KP.2", "KP.2.3", "KP.3", "LB.1", "LP.1","XEC"],
         "num_weeks_to_plot": "26",
+        "last_date": None,
         "st_lookup_csv": "/scif/apps/State_ST_fips.csv",
         "us_subplot_grid_csv": "/scif/apps/us_subplot_grid.csv",
         "hhs_subplot_grid_csv": "/scif/apps/hhs_subplot_grid.csv",
@@ -654,6 +657,8 @@ def main(
         config["user_var_list"] = [x.strip() for x in user_var_list.split(",")]
     if num_weeks_to_plot:
         config["num_weeks_to_plot"] = num_weeks_to_plot
+    if last_date:
+        config["last_date"] = last_date
     if st_lookup_csv:
         config["st_lookup_csv"] = st_lookup_csv
     if us_subplot_grid_csv:
@@ -682,6 +687,7 @@ def main(
     print(f"{config['us_states'] = }")
     print(f"{config['user_var_list'] = }")
     print(f"{config['num_weeks_to_plot'] = }",f"{start_date =}")
+    print(f"{config['last_date'] = }",f"{last_date =}")
     print(f"{config['us_subplot_grid_csv'] = }")
     print(f"{config['hhs_subplot_grid_csv'] = }")
     print(f"{config['plot_grid'] = }")
@@ -703,6 +709,20 @@ def main(
     combined_variants = aggregate_with_aliases(combined_rules, combined_names, variants)
     #all_variants = aggregate_with_aliases(all_rules, all_names, variants)
 
+    ## If last_date is provided truncate dataframes based on this last_date (for retrospective analysis of predictions)
+    if last_date:
+        try:
+            res = bool(parser.parse(last_date))
+        except ValueError:
+            res = False
+            print(f"{last_date} is an invalid date, no truncation performed")
+        ### if the date is valid do the truncation
+        if res:
+            print(f"Last date is {last_date}")
+            focused_variants = focused_variants[focused_variants.index.get_level_values('date') <= last_date]
+            user_variants = user_variants[user_variants.index.get_level_values('date') <= last_date]
+            combined_variants = combined_variants[combined_variants.index.get_level_values('date') <= last_date]
+    
     ## Write the "clean variant count" data to file
     outdir_path = Path(config["outdir"])
     outdir_path.mkdir(exist_ok=True, parents=True)
