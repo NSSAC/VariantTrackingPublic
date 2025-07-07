@@ -622,9 +622,9 @@ def main(
     config_path = Path(config)
 
     config_default = {
-        "us_states": ["HHS_GRID", "VA", "US_GRID"],
+        "us_states": "HHS_GRID,VA,US_GRID",
         "plot_grid": "True",
-        "user_var_list": ["BA.2", "JN.1", "JN.1.13", "KP.2", "KP.2.3", "KP.3", "LB.1", "LP.1","XEC"],
+        "user_var_list": "BA.2,JN.1,JN.1.13,KP.2,KP.2.3,KP.3,LB.1,LP.1,XEC",
         "num_weeks_to_plot": "26",
         "last_date": None,
         "st_lookup_csv": "/scif/apps/State_ST_fips.csv",
