@@ -30,6 +30,11 @@
 			"label": "Variant List for plotting (comma separated)",
 			"description": "List of variants to plot, MUST be comma separated (optional, default focus list may be out of date)"
 		},
+        "last_date": {
+			"type": "string",
+			"label": "Last date [YYYY-MM-DD] of data to use",
+			"description": "Sequences past this date won't be included in this analysis, this allows retrospective analyses to be performed or manual trimming of sparse sequence availability"
+		},
         "num_weeks_to_plot": {
 			"type": "string",
 			"label": "Number of weeks prior to current date to plot",
@@ -49,7 +54,7 @@
             "isContainer": false
           },
           {
-            "match": "${MATCH}/VTP_plot_variant_sciduct/predicted_variants*.csv",
+            "match": "${MATCH}/VTP_plot_variant_sciduct/*predicted_variants*.csv",
             "type": "csv",
             "isContainer": false
           },
