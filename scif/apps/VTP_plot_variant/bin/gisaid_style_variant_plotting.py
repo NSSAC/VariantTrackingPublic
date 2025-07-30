@@ -19,6 +19,7 @@ from typing_extensions import Annotated
 from typer_config import use_json_config
 import json
 from dateutil import parser
+from datetime import date
 
 app = typer.Typer()
 """
@@ -625,7 +626,7 @@ def main(
         "plot_grid": "True",
         "user_var_list": "BA.2,JN.1,JN.1.13,KP.2,KP.2.3,KP.3,LB.1,LP.1,XEC",
         "num_weeks_to_plot": "26",
-        "last_date": None,
+        "last_date": date.today().isoformat(),
         "st_lookup_csv": "/scif/apps/State_ST_fips.csv",
         "us_subplot_grid_csv": "/scif/apps/us_subplot_grid.csv",
         "hhs_subplot_grid_csv": "/scif/apps/hhs_subplot_grid.csv",
@@ -719,6 +720,7 @@ def main(
     combined_variants = aggregate_with_aliases(combined_rules, combined_names, variants)
     #all_variants = aggregate_with_aliases(all_rules, all_names, variants)
 
+    res = False
     ## If last_date is provided truncate dataframes based on this last_date (for retrospective analysis of predictions)
     if last_date:
         try:
