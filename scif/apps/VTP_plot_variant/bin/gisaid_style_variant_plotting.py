@@ -659,6 +659,7 @@ def main(
         config["num_weeks_to_plot"] = num_weeks_to_plot
     if last_date:
         config["last_date"] = last_date
+    last_date = config["last_date"]
     if st_lookup_csv:
         config["st_lookup_csv"] = st_lookup_csv
     if us_subplot_grid_csv:
@@ -678,13 +679,11 @@ def main(
     if config["num_weeks_to_plot"]:
         num_weeks = int(config["num_weeks_to_plot"])
         start_date = pd.to_datetime("now", utc=False) - np.timedelta64(num_weeks, "W")
-
-        ## if last_date provided, calculate "start_date" based on it, rather than today
-        if last_date:
-            try:
-                res = bool(parser.parse(last_date))
-            except ValueError:
-                res = False
+        res = False
+        try:
+            res = bool(parser.parse(last_date))
+        except ValueError:
+            res = False
         if res:
             start_date = pd.to_datetime(last_date, utc=False) - np.timedelta64(num_weeks, "W")
     else:
@@ -721,19 +720,17 @@ def main(
     #all_variants = aggregate_with_aliases(all_rules, all_names, variants)
 
     res = False
-    ## If last_date is provided truncate dataframes based on this last_date (for retrospective analysis of predictions)
-    if last_date:
-        try:
-            res = bool(parser.parse(last_date))
-        except ValueError:
-            res = False
-            print(f"{last_date} is an invalid date, no truncation performed")
-        ### if the date is valid do the truncation
-        if res:
-            print(f"Last date is {last_date}")
-            focused_variants = focused_variants[focused_variants.index.get_level_values('date') <= last_date]
-            user_variants = user_variants[user_variants.index.get_level_values('date') <= last_date]
-            combined_variants = combined_variants[combined_variants.index.get_level_values('date') <= last_date]
+    try:
+        res = bool(parser.parse(last_date))
+    except ValueError:
+        res = False
+        print(f"{last_date} is an invalid date, no truncation performed")
+    ### if the date is valid do the truncation
+    if res:
+        print(f"Last date is {last_date}")
+        focused_variants = focused_variants[focused_variants.index.get_level_values('date') <= last_date]
+        user_variants = user_variants[user_variants.index.get_level_values('date') <= last_date]
+        combined_variants = combined_variants[combined_variants.index.get_level_values('date') <= last_date]
 
     ## Write the "clean variant count" data to file
     outdir_path = Path(config["outdir"])
