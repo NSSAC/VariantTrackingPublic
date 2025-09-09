@@ -428,7 +428,7 @@ def plot_predictions(stackplot, data, name, us_states = ['VA','US'],
                         ax.set_ylabel("Prevalence", fontsize=24)
                         ax.get_legend().remove()
 
-                        out_file_path = plot_dir_path /  f"{us_state}_predicted_variants_{name}.csv"
+                        out_file_path = plot_dir_path /  f"{state}_predicted_variants_{name}.csv"
                         variants.to_csv(str(out_file_path))
 
 
@@ -567,7 +567,7 @@ def apply_summary(target, aliases):
 def aggregate_with_aliases(aliases, names, variants):
     data = variants.copy()
     data.columns = [apply_summary(c, aliases) for c in data.columns]
-    data = data.groupby(data.columns, axis=1).sum()
+    data = data.T.groupby(data.columns).sum()
     data["other"] = data[[c for c in data.columns if c not in names or c == "other"]].sum(axis=1)
     data = data.drop(columns = [c for c in data.columns if c not in names and c != "other"])
     names_in_col = [c for c in names if c in data.columns]
