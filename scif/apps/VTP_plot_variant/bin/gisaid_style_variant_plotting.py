@@ -567,7 +567,7 @@ def apply_summary(target, aliases):
 def aggregate_with_aliases(aliases, names, variants):
     data = variants.copy()
     data.columns = [apply_summary(c, aliases) for c in data.columns]
-    data = data.T.groupby(data.columns).sum()
+    data = data.groupby(data.columns, axis=1).sum()
     data["other"] = data[[c for c in data.columns if c not in names or c == "other"]].sum(axis=1)
     data = data.drop(columns = [c for c in data.columns if c not in names and c != "other"])
     names_in_col = [c for c in names if c in data.columns]
