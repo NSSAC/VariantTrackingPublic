@@ -428,6 +428,10 @@ def plot_predictions(stackplot, data, name, us_states = ['VA','US'],
                         ax.set_ylabel("Prevalence", fontsize=24)
                         ax.get_legend().remove()
 
+                        out_file_path = plot_dir_path /  f"{us_state}_predicted_variants_{name}.csv"
+                        variants.to_csv(str(out_file_path))
+
+
             fig.autofmt_xdate()
             fig.legend(h1[::-1], l1[::-1], bbox_to_anchor=(0.45, 1), fontsize=32)
             plt.tight_layout()
@@ -474,6 +478,9 @@ def plot_predictions(stackplot, data, name, us_states = ['VA','US'],
                         ax.get_legend().remove()
                         ax.set_title(f"{hhs_region}", fontsize=30)
                         ax.set_ylabel("Prevalence", fontsize=24)
+                        out_file_path = plot_dir_path /  f"{hhs_region}_predicted_variants_{name}.csv"
+                        variants.to_csv(str(out_file_path))
+
 
                     except:
                         #print("skipping",r,c)
@@ -495,7 +502,7 @@ def plot_predictions(stackplot, data, name, us_states = ['VA','US'],
         ###  Plot US alone
         elif us_state == 'US':
             fig, ax = plt.subplots(figsize=(10,8))
-            h1, l1, _, _, _ = plot_variant_predictions("US", ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
+            h1, l1, _, _, variants = plot_variant_predictions("US", ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
             ax.set_title(f"United States", fontsize=30)
             ax.set_ylabel("Prevalence", fontsize=24)
             ax.legend(h1, l1, loc="upper left")
