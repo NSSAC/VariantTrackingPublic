@@ -22,9 +22,10 @@ Visualizations and data are produced by this container for short term forecasts 
 To further develop on this container, make the changes and the check it back into the repository.
 
 1. git add and git commit major changes.
-2. push origin the remote
-3. git tag v0.1.n (vmajor.minor.patch; major: breaking changes to the interface, minor: added features, patch: bug fixes)
-4. git push origin v0.1.n (this triggers the build on the repository)
+2. Don't forget to update the version in the config.json
+3. push origin the remote
+4. git tag v0.1.n (vmajor.minor.patch; major: breaking changes to the interface, minor: added features, patch: bug fixes)
+5. git push origin v0.1.n (this triggers the build on the repository)
 
 Under the "Actions" tab above you can track the progress on the automatic build of the container or receive any errors
 Once built to test out locally you can pull the container and then execute commands in it:
