@@ -105,6 +105,49 @@ def get_state_time_series_spectrum(division):
     Get aggregate variant information per state
     """
 #     print(state, strain)
+    ###  Andrew's approved URL: 
+    ###  https://lapis.cov-spectrum.org/open/v2/sample/aggregated
+    ###  ?dateFrom=2024-01-01&country=USA&division=Virginia&fields=date,nextcladePangoLineage,division
+    time.sleep(2)
+    base_url = "https://lapis.cov-spectrum.org/open/v2/sample/aggregated"
+
+    headers = {"Accept": "application/json, text/plain, */*", 
+           "Accept-Encoding": "gzip, deflate, br"}
+    
+    form_data = {
+##        "host": "Human",
+        "dateFrom": "2020-03-01",
+        "dateTo": date.today().isoformat(),
+        "division": division,
+        "country": "USA",
+##        "accessKey": "9Cb3CqmrFnVjO3XCxQLO6gUnKPd",
+        "fields": "date,nextcladePangoLineage,division",
+    }
+    
+    response = requests.get(base_url, headers = headers, params=form_data)
+    try:
+        response = json.loads(response.text)
+    except Exception as E:
+        print(f"problem getting {division}", file=stderr)
+        print(f"{response.status_code=}", file=stderr)
+#         time.sleep(10)
+#         continue
+        raise ValueError(E)
+
+    x = pd.DataFrame(response.get("data"))
+#     import pdb; pdb.set_trace()
+    x.date = pd.to_datetime(x.date)
+    x.date = x.date.apply(lambda row: pd.to_datetime(row, format="%Y-%dm-%d").date())
+    x=x.rename(columns={"nextcladePangoLineage":"lineage","count":"lineage_count"}).sort_values(by='date',ascending=True)
+    
+    return x
+
+
+def get_state_time_series_spectrum_gisaid(division):
+    """
+    Get aggregate variant information per state
+    """
+#     print(state, strain)
     time.sleep(2)
     base_url = "https://lapis.cov-spectrum.org/gisaid/v2/sample/aggregated"
 
