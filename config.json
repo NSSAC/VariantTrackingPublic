@@ -76,10 +76,12 @@
   ],
   "authors": [
     "Bryan Lewis <brylew@virginia.edu>",
+    "Andrew Warren <asw3xp@virginia.edu>",
+    "Joseph Outten <jho5ze@virginia.edu>",
     "Brian Klahn <briandk@virginia.edu>",
     "Dustin Machi <dm8qs@virginia.edu>"
   ],
   "description": "VariantTrackingPublic",
   "license": "Commercial",
-  "version": "0.13.0"
+  "version": "0.13.2"
 }
