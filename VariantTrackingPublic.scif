@@ -15,7 +15,7 @@ dependencies:
     - pango_aliasor @ git+https://github.com/aswarren/pango_aliasor.git
     - requests
     - scipy
-    - scikit-learn
+    - scikit-learn==1.7.2
     - statsmodels
     - typer
     - typer-config
