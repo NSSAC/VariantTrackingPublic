@@ -92,3 +92,9 @@ mkdir -p $SCIF_APPDATA
 cd $SCIF_APPDATA
 plot_outbreak_strains.py
 echo "Completed strain plots"
+
+%appinstall compute_optimal_tlist
+NAME="compute-optimal-tlist"
+OUTDIR="/usr/local/bin"
+curl -LO --output-dir $OUTDIR "https://github.com/NSSAC/variant-list-optimizer/releases/download/v0.2.0/$NAME"
+chmod a+x "$OUTDIR/$NAME"
