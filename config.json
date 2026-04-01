@@ -1,4 +1,5 @@
-{ "image_type": "apptainer+scif",
+{
+  "image_type": "apptainer+scif",
   "apps": [
     {
       "name": "VariantTrackingPublic_Plot_Variant",
@@ -7,41 +8,42 @@
         "input": "/input",
         "job": "/job",
         "output": "/scif/data",
-	"container_cache": "/cache"
+        "container_cache": "/cache"
       },
       "description": "Variant Tracking Variant Plotter.  This job pulls fresh data from public repositories, analyzes it, and then plots variant prevalence for the selected locations along with providing short term forecasts for the prevalence.",
-      "input_files": [
-      ],
+      "input_files": [],
       "input_schema": {
-	"type": "object",
-	"properties": {
-		"us_states": {
-			"type": "array",
-			"label": "US States",
-			"description": "List of states to plot variants for",
-			"items": {
-				"type": "string",
-				"enum": ["US", "US_GRID", "HHS_GRID", "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "VI", "WA", "WV", "WI", "WY"]
-			},
-			"minimum": 1
-		},
-        "user_var_list": {
-			"type": "string",
-			"label": "Variant List for plotting (comma separated)",
-			"description": "List of variants to plot, MUST be comma separated (optional, default focus list may be out of date)"
-		},
-        "last_date": {
-			"type": "string",
-			"label": "Last date [YYYY-MM-DD] of data to use",
-			"description": "Sequences past this date won't be included in this analysis, this allows retrospective analyses to be performed or manual trimming of sparse sequence availability"
-		},
-        "num_weeks_to_plot": {
-			"type": "string",
-			"label": "Number of weeks prior to current date to plot",
-			"description": "Number of weeks prior to now to plot from.  For example if you enter 12, the x-axis will start with the date 12 weeks from today till present"
-		}
-	},
-	"required": ["us_states"]
+        "type": "object",
+        "properties": {
+          "us_states": {
+            "type": "array",
+            "label": "US States",
+            "description": "List of states to plot variants for",
+            "items": {
+              "type": "string",
+              "enum": ["US", "US_GRID", "HHS_GRID", "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "VI", "WA", "WV", "WI", "WY"]
+            },
+            "minimum": 1
+          },
+          "num_opt_variants": {
+            "type": "string",
+            "label": "Number of variants to track (use variant-list optimizer)",
+            "description": "The Variant List Optimizer will select the top N variants to plot based on a combination of prevalence and growth rate, where N is the value provided here.  (default: 10)"
+          },
+          "last_date": {
+            "type": "string",
+            "label": "Last date [YYYY-MM-DD] of data to use",
+            "description": "Sequences past this date won't be included in this analysis, this allows retrospective analyses to be performed or manual trimming of sparse sequence availability"
+          },
+          "num_weeks_to_plot": {
+            "type": "string",
+            "label": "Number of weeks prior to current date to plot",
+            "description": "Number of weeks prior to now to plot from.  For example if you enter 12, the x-axis will start with the date 12 weeks from today till present"
+          }
+        },
+        "required": [
+          "us_states"
+        ]
       },
       "output_files": {
         "associateJobMeta": true,
@@ -62,14 +64,18 @@
             "match": "${MATCH}/VTP_plot_variant_sciduct/*User_Provided*.png",
             "type": "png",
             "isContainer": false
+          },
+          {
+            "match": "${MATCH}/VTP_plot_variant_sciduct/*User_Provided*.png",
+            "type": "png",
+            "isContainer": false
           }
-	]
+        ]
       },
-      "output_schema": {
-      },
+      "output_schema": {},
       "resource_requirements": {
         "cores": 8,
-	"memory_per_core": 16384,
+        "memory_per_core": 16384,
         "timelimit": 60
       }
     }
@@ -83,5 +89,5 @@
   ],
   "description": "VariantTrackingPublic",
   "license": "Commercial",
-  "version": "0.13.3"
+  "version": "0.14.0"
 }

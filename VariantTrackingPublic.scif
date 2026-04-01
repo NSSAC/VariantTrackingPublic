@@ -93,8 +93,14 @@ cd $SCIF_APPDATA
 plot_outbreak_strains.py
 echo "Completed strain plots"
 
-%appinstall compute_optimal_tlist
-NAME="compute-optimal-tlist"
+%appinstall vlopt
+NAME="vlopt"
 OUTDIR="/usr/local/bin"
 curl -LO --output-dir $OUTDIR "https://github.com/NSSAC/variant-list-optimizer/releases/download/v0.2.0/$NAME"
 chmod a+x "$OUTDIR/$NAME"
+
+%apprun vlopt
+mkdir -p $SCIF_APPDATA
+CMD="run_vl-opt.sh $@"
+scif run vlopt && echo "Running $CMD" &&  $CMD &&
+echo "Completed variant list optimizer"
