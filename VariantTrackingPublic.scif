@@ -94,12 +94,13 @@ plot_outbreak_strains.py
 echo "Completed strain plots"
 
 %appinstall vlopt
-NAME="vlopt"
+BINNAME="compute-optimal-tlist"
 OUTDIR="/usr/local/bin"
-curl -LO --output-dir $OUTDIR "https://github.com/NSSAC/variant-list-optimizer/releases/download/v0.2.0/$NAME"
-chmod a+x "$OUTDIR/$NAME"
 REPO="variant-list-optimizer"
-git clone --depth=1 "git@github.com:NSSAC/$REPO.git"
+REPOURLBASE="https://github.com/NSSAC/$REPO"
+curl -LO --output-dir $OUTDIR "$REPOURLBASE/releases/download/v0.2.0/$BINNAME"
+chmod a+x "$OUTDIR/$BINNAME"
+git clone --depth=1 "$REPOURLBASE.git"
 cd "$REPO"
 pip install -v .
 
