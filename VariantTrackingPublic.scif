@@ -98,6 +98,10 @@ NAME="vlopt"
 OUTDIR="/usr/local/bin"
 curl -LO --output-dir $OUTDIR "https://github.com/NSSAC/variant-list-optimizer/releases/download/v0.2.0/$NAME"
 chmod a+x "$OUTDIR/$NAME"
+REPO="variant-list-optimizer"
+git clone --depth=1 "git@github.com:NSSAC/$REPO.git"
+cd "$REPO"
+pip install -v .
 
 %apprun vlopt
 mkdir -p $SCIF_APPDATA
