@@ -7,15 +7,23 @@ dependencies:
   - python=3.11
   - pip
   - pip:
+    - click
+    - gurobipy
+    - h5py
     - ipykernel
     - ipython
     - matplotlib
+    - more-itertools
+    - networkx
     - numpy
     - pandas
+    - pandera
     - pango_aliasor @ git+https://github.com/aswarren/pango_aliasor.git
+    - pyarrow
+    - ray[default]
     - requests
     - scipy
-    - scikit-learn==1.7.2
+    - scikit-learn
     - statsmodels
     - typer
     - typer-config
