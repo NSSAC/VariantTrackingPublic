@@ -10,6 +10,7 @@ from sys import stderr
 from datetime import datetime
 from datetime import date
 from statsmodels.stats.proportion import proportion_confint
+from pathlib import Path
 
 from pango_aliasor.aliasor import Aliasor
 
@@ -67,14 +68,15 @@ def main():
     #voc_dependence=namer.map_dependent(vocs)
 
     
-    output_dir = "output/"
-    
-    with open(output_dir+"query_log.txt","w") as q_log:
+    output_dir = Path("output")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    q_log_file = output_dir / "query_log.txt"
+    with q_log_file.open('w') as q_log:
         q_log.write(json.dumps({k:",".join(v) for k,v in voc_partition.items()}, indent=4, separators=(',', ':')))
 
     results=run_spectrum(state_to_stfips)
 
-    results.to_csv(output_dir+"outbreak_info_variants_states_long.csv", index=False)
+    results.to_csv(str(output_dir / "outbreak_info_variants_states_long.csv"), index=False)
     
 """Assumes the df is one geographic surveillance bucket and all prevalences of variants will be calculated relative to that"""
 def decorate_prevalence(df):
