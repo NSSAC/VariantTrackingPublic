@@ -273,6 +273,7 @@ def plot_gt(stackplot, rolling, data, name, us_states = ['VA','US'], start_at = 
             us_ax.set_title("United States", fontsize=30)
             us_ax.set_ylabel("Prevalence", fontsize=24)
             us_ax.set_ylim(0,1.05)
+            h1, l1 = us_ax.get_legend_handles_labels()
             us_ax.get_legend().remove()
 
             for r in range(8):
@@ -315,6 +316,7 @@ def plot_gt(stackplot, rolling, data, name, us_states = ['VA','US'], start_at = 
             lookups = us_subplot.merge(st_lookup)
 
             fig, axes = plt.subplots(3, 4, figsize=(32,24))
+            h, l = [], []
 
             for r in range(3):
                 for c in range(4):
@@ -324,12 +326,12 @@ def plot_gt(stackplot, rolling, data, name, us_states = ['VA','US'], start_at = 
                         ## set up mask for region to list of fips
                         hhs_region = hhs_grid[mask]['Name'].values[0]
                         hhs_id = hhs_grid[mask]['HHS'].values[0]
-                        hhs_fips = list(set(lookups[lookups.HHS == hhs_id]['fips'].astype(str).values))
+                        hhs_fips = list(set(lookups[lookups.HHS == hhs_id]['fips'].astype(str).str.zfill(2).values))
                         # print(hhs_region,hhs_fips,r,c)
 
                         ## aggregate and name data for the region currently being plotted
                         hhs_data = data.reset_index()
-                        hhs_data = hhs_data[hhs_data.fips.isin(hhs_fips)].groupby('date').sum()
+                        hhs_data = hhs_data[hhs_data.fips.isin(hhs_fips)].groupby('date').sum(numeric_only=True)
                         hhs_data.loc[:,'fips'] = hhs_region
                         hhs_data.reset_index(inplace=True)
                         hhs_data.set_index(['fips','date'],inplace=True)
@@ -417,7 +419,7 @@ def plot_predictions(stackplot, data, name, us_states = ['VA','US'],
             gs = fig.add_gridspec(8,12)
 
             us_ax = fig.add_subplot(gs[0:2, 7:9])
-            plot_variant_predictions("US", us_ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
+            h1, l1, _, _, _ = plot_variant_predictions("US", us_ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
             us_ax.set_title("United States", fontsize=32)
             us_ax.set_ylabel("Prevalence", fontsize=24)
             us_ax.get_legend().remove()
@@ -465,6 +467,7 @@ def plot_predictions(stackplot, data, name, us_states = ['VA','US'],
             lookups = us_subplot.merge(st_lookup)
 
             fig, axes = plt.subplots(3, 4, figsize=(32,24))
+            h, l = [], []
 
             for r in range(3):
                 for c in range(4):
@@ -474,11 +477,11 @@ def plot_predictions(stackplot, data, name, us_states = ['VA','US'],
                         ## set up mask for region to list of fips
                         hhs_region = hhs_grid[mask]['Name'].values[0]
                         hhs_id = hhs_grid[mask]['HHS'].values[0]
-                        hhs_fips = list(set(lookups[lookups.HHS == hhs_id]['fips'].astype(str).values))
+                        hhs_fips = list(set(lookups[lookups.HHS == hhs_id]['fips'].astype(str).str.zfill(2).values))
 
                         ## aggregate and name data for the region currently being plotted
                         hhs_data = data.reset_index()
-                        hhs_data = hhs_data[hhs_data.fips.isin(hhs_fips)].groupby('date').sum()
+                        hhs_data = hhs_data[hhs_data.fips.isin(hhs_fips)].groupby('date').sum(numeric_only=True)
                         hhs_data.loc[:,'fips'] = hhs_region
                         hhs_data.reset_index(inplace=True)
                         hhs_data.set_index(['fips','date'],inplace=True)

@@ -38,17 +38,20 @@ chmod -R +x $SCIF_APPBIN
 %apprun VTP_pull
 mkdir -p $SCIF_APPDATA
 cd $SCIF_APPDATA
-echo "Pulling VTP Data"
-# check for cache here
-if [ -d "/cache/" ]; then
+echo "Checking VTP Data in $SCIF_APPDATA..."
+
+# Option 1: If a non-empty CSV < 7 days old is already in $SCIF_APPDATA, reuse it directly
+if [ -s "$SCIF_APPDATA/outbreak_info_variants_states_long.csv" ] && [ -n "$(find "$SCIF_APPDATA" -maxdepth 1 -name 'outbreak_info_variants_states_long.csv' -mtime -7 2>/dev/null)" ]; then
+	echo "Found recent outbreak_info_variants_states_long.csv in $SCIF_APPDATA (<7 days old), skipping download"
+elif [ -d "/cache/" ]; then
 	mkdir -p /cache/VTP_pull
 	
 	# delete cache files older than 7 days
 	find /cache/VTP_pull/ -type f -mtime +7 -delete
 	
-	echo "Checking for cached data..."
+	echo "Checking for cached data in /cache/VTP_pull..."
 
-	if [ -f "/cache/VTP_pull/outbreak_info_variants_states_long.csv" ]; then
+	if [ -s "/cache/VTP_pull/outbreak_info_variants_states_long.csv" ]; then
 		echo "Found cached outbreak_info_variants_states_long.csv"
 		cp /cache/VTP_pull/outbreak_info_variants_states_long.csv $SCIF_APPDATA/
 	else
@@ -56,28 +59,30 @@ if [ -d "/cache/" ]; then
 		pull_outbreak_info_strain_data.py
 	fi
 
-	if [ -f "$SCIF_APPDATA/outbreak_info_variants_states_long.csv" ]; then
-		if [ ! -f "/cache/VTP_pull/outbreak_info_variants_states_long.csv" ]; then
+	if [ -s "$SCIF_APPDATA/outbreak_info_variants_states_long.csv" ]; then
+		if [ ! -s "/cache/VTP_pull/outbreak_info_variants_states_long.csv" ]; then
 			echo "Adding pulled data to cache"
 			cp $SCIF_APPDATA/outbreak_info_variants_states_long.csv /cache/VTP_pull/
-                fi
+		fi
 	else
 		echo "Error Pulling Variant Tracking data"
 		exit 1
 	fi
 else
-	echo "Pulling data"
+	echo "Pulling fresh data..."
 	pull_outbreak_info_strain_data.py
 fi
 
-if [ -f "$SCIF_APPDATA/outbreak_info_variants_states_long.csv" ]; then
-	# Also refresh/cache Pango alias_key.json alongside sequence data (non-fatal if offline)
-	if [ -d "/cache/VTP_pull" ] && [ -f "/cache/VTP_pull/alias_key.json" ]; then
-		cp /cache/VTP_pull/alias_key.json "$SCIF_APPDATA/alias_key.json"
-	else
-		curl -fsSL "https://raw.githubusercontent.com/cov-lineages/pango-designation/master/pango_designation/alias_key.json" -o "$SCIF_APPDATA/alias_key.json" || true
-		if [ -d "/cache/VTP_pull" ] && [ -s "$SCIF_APPDATA/alias_key.json" ]; then
-			cp "$SCIF_APPDATA/alias_key.json" /cache/VTP_pull/alias_key.json
+if [ -s "$SCIF_APPDATA/outbreak_info_variants_states_long.csv" ]; then
+	# Ensure Pango alias_key.json is present alongside sequence data (non-fatal if offline)
+	if [ ! -s "$SCIF_APPDATA/alias_key.json" ]; then
+		if [ -d "/cache/VTP_pull" ] && [ -s "/cache/VTP_pull/alias_key.json" ]; then
+			cp /cache/VTP_pull/alias_key.json "$SCIF_APPDATA/alias_key.json"
+		else
+			curl -fsSL "https://raw.githubusercontent.com/cov-lineages/pango-designation/master/pango_designation/alias_key.json" -o "$SCIF_APPDATA/alias_key.json" || true
+			if [ -d "/cache/VTP_pull" ] && [ -s "$SCIF_APPDATA/alias_key.json" ]; then
+				cp "$SCIF_APPDATA/alias_key.json" /cache/VTP_pull/alias_key.json
+			fi
 		fi
 	fi
 	echo "Completed data pull"
