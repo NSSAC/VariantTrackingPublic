@@ -118,7 +118,7 @@ echo "Completed strain plots"
 %appinstall vlopt
 REPO="variant-list-optimizer"
 REPOURLBASE="https://github.com/NSSAC/$REPO"
-git clone --branch contour --depth=1 "$REPOURLBASE.git"
+git clone --depth=1 "$REPOURLBASE.git"
 cd "$REPO"
 pip install -v .
 
