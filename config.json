@@ -25,10 +25,15 @@
             },
             "minimum": 1
           },
+          "user_var_list": {
+            "type": "string",
+            "label": "Variants to track ('Auto' or comma-separated list)",
+            "description": "Leave blank or set to 'Auto' (default) to automatically select variants using Contour-Regularized Variant List Optimizer, or enter a comma-separated list of Pango lineages (e.g., LP.8.1,NB.1.8.1,XFG)."
+          },
           "num_opt_variants": {
             "type": "string",
-            "label": "Number of variants to track (use variant-list optimizer)",
-            "description": "The Variant List Optimizer will select the top N variants to plot based on a combination of prevalence and growth rate, where N is the value provided here.  (default: 10)"
+            "label": "Max variants to track in Auto mode (use variant-list optimizer)",
+            "description": "Maximum number of variants Contour-Regularized Variant List Optimizer will select in 'Auto' mode based on prevalence and temporal contour divergence (default: 12)."
           },
           "last_date": {
             "type": "string",
@@ -61,13 +66,18 @@
             "isContainer": false
           },
           {
-            "match": "${MATCH}/VTP_plot_variant_sciduct/*User_Provided*.png",
+            "match": "${MATCH}/VTP_plot_variant_sciduct/*Auto*.png",
             "type": "png",
             "isContainer": false
           },
           {
             "match": "${MATCH}/VTP_plot_variant_sciduct/*User_Provided*.png",
             "type": "png",
+            "isContainer": false
+          },
+          {
+            "match": "${MATCH}/VTP_plot_variant_sciduct/*auto_selected_variants*.csv",
+            "type": "csv",
             "isContainer": false
           }
         ]
@@ -89,5 +99,5 @@
   ],
   "description": "VariantTrackingPublic",
   "license": "Commercial",
-  "version": "0.14.3"
+  "version": "0.15.0"
 }

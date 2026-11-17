@@ -71,6 +71,15 @@ else
 fi
 
 if [ -f "$SCIF_APPDATA/outbreak_info_variants_states_long.csv" ]; then
+	# Also refresh/cache Pango alias_key.json alongside sequence data (non-fatal if offline)
+	if [ -d "/cache/VTP_pull" ] && [ -f "/cache/VTP_pull/alias_key.json" ]; then
+		cp /cache/VTP_pull/alias_key.json "$SCIF_APPDATA/alias_key.json"
+	else
+		curl -fsSL "https://raw.githubusercontent.com/cov-lineages/pango-designation/master/pango_designation/alias_key.json" -o "$SCIF_APPDATA/alias_key.json" || true
+		if [ -d "/cache/VTP_pull" ] && [ -s "$SCIF_APPDATA/alias_key.json" ]; then
+			cp "$SCIF_APPDATA/alias_key.json" /cache/VTP_pull/alias_key.json
+		fi
+	fi
 	echo "Completed data pull"
 else
 	echo "Error pulling variant tracking data"
@@ -102,18 +111,13 @@ plot_outbreak_strains.py
 echo "Completed strain plots"
 
 %appinstall vlopt
-BINNAME="compute-optimal-tlist"
-OUTDIR="/usr/local/bin"
 REPO="variant-list-optimizer"
 REPOURLBASE="https://github.com/NSSAC/$REPO"
-curl -LO --output-dir $OUTDIR "$REPOURLBASE/releases/download/v0.2.0/$BINNAME"
-chmod a+x "$OUTDIR/$BINNAME"
 git clone --depth=1 "$REPOURLBASE.git"
 cd "$REPO"
 pip install -v .
 
 %apprun vlopt
 mkdir -p $SCIF_APPDATA
-CMD="run_vl-opt.sh $@"
-scif run vlopt && echo "Running $CMD" &&  $CMD &&
+python3 -m variant_list_optimizer.optimize "$@"
 echo "Completed variant list optimizer"

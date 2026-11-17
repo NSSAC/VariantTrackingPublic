@@ -16,32 +16,21 @@ from functools import cache
 import typer
 typer.main.get_command_name = lambda name: name # override click changing underscores to dashes
 from typing_extensions import Annotated
-from typer_config import use_json_config
 import json
 from dateutil import parser
 from datetime import date
+
+from variant_list_optimizer import select_variant_list
+from variant_list_optimizer.make_graph import _resolve_parent
 
 app = typer.Typer()
 """
 CONFIG PARAMS
 """
 
-namer=Aliasor()
-namer.enable_expansion()
-
-"""Variant Focus Params"""
 focus_name = "Omicron"
-focus_rules = dict() # Applied before filtering of names below
-# focus_names = ("B.1.1.529", "BQ.1","XBB", "XBB.1.5", "CH.1", "XBB.1.9", "XBB.1.16", "XBB.2.3", "EG.5",
-#                "BA.2.86","HK.1", "HV.1","JN.1", "JN.1.7", "JN.1.16", "JN.1.18", "LB.1", "KP.1",
-#                "KP.2", "KP.3" )
-
 focus_names = ["BA.2.86","JN.1","JN.1.13","JN.1.18","KP.2","KP.2.3","KP.3","KP.3.1","LB.1","LP.1","XEC"]
 
-focus_rules=namer.partition_focus(focus_names)
-
-"""Combined Lineages Params"""
-combined_rules=dict()
 combined_names = (
     'B.1.1.529',
     'B.1.1.7',
@@ -50,10 +39,7 @@ combined_names = (
     'P.1',
     'XBB',
     )
-combined_rules=namer.partition_focus(combined_names)
 
-"""All Lineages Params"""
-all_rules=dict()
 all_names = (
     'B.1.1.7',
     'BA.1',
@@ -77,7 +63,23 @@ all_names = (
     'JN.1.13',
     )
 
-all_rules=namer.partition_focus(all_names)
+
+def load_aliasor(alias_file: Path | None = None) -> Aliasor:
+    """Load Aliasor from cached local alias_key.json if available, else online default."""
+    if alias_file is not None and alias_file.exists() and alias_file.stat().st_size > 0:
+        return Aliasor(str(alias_file))
+    return Aliasor()
+
+
+class _SingleClassConstantModel:
+    """Fallback predictor when only a single variant class is observed in a state slice."""
+
+    def __init__(self, only_class: str):
+        self.classes_ = np.array([only_class])
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        return np.ones((len(X), 1), dtype=float)
+
 
 def get_state_variants(state, data_orig, rolling=False, normalize=True):
 
@@ -85,9 +87,14 @@ def get_state_variants(state, data_orig, rolling=False, normalize=True):
     samples = data.sum(axis=1)
 
     if rolling:
-        data = data.rolling(7).mean()
+        data = data.rolling(7, min_periods=1).mean()
     else:
-        data = data.apply(lambda col: savgol_filter(col, 31, 1), axis=0)
+        n_rows = len(data)
+        if n_rows >= 5:
+            win = min(31, n_rows if n_rows % 2 == 1 else n_rows - 1)
+            data = data.apply(lambda col: savgol_filter(col, win, 1), axis=0)
+        else:
+            data = data.rolling(max(1, n_rows), min_periods=1).mean()
 
     data = data.where(data > 0, other=0)
     data.other = data.other.replace(0, 0.001)
@@ -97,24 +104,26 @@ def get_state_variants(state, data_orig, rolling=False, normalize=True):
     data["days"] = data.index
     data.days = (data.days - data.index.min()).dt.days
 
-    if state in ["US", "USA"]:
+    if state in ["US", "USA"] and (data.samples > 200).any():
         data = data[data.samples > 200]
 
     return data
 
 def train_state_prevalence_model(data):
-    variants = len(data.columns) - 2
     long_data = data.melt(id_vars=["days", "samples"])
     long_data.samples = long_data.samples * 100 #So small numbers are still considered
     long_data.samples = long_data.samples * long_data.value
     long_data.samples = long_data.samples.apply(lambda row: floor(row)).replace(0, np.nan)
     long_data = long_data.dropna().sort_values("days").drop(columns=["value"]).rename(columns={"variable":"variant"})
 
-    if variants > 1:
-        model = LogisticRegression(multi_class="multinomial", solver="lbfgs", max_iter=5000, random_state=42)
-    else:
-        model = LogisticRegression(solver="lbfgs", max_iter=5000, random_state=42)
+    unique_classes = long_data["variant"].unique()
+    if len(unique_classes) == 0:
+        fallback_col = "other" if "other" in data.columns else [c for c in data.columns if c not in ["days", "samples"]][0]
+        return _SingleClassConstantModel(fallback_col)
+    if len(unique_classes) == 1:
+        return _SingleClassConstantModel(str(unique_classes[0]))
 
+    model = LogisticRegression(solver="lbfgs", max_iter=5000, random_state=42)
     model.fit(long_data.days.to_numpy().reshape(-1,1), long_data.variant, sample_weight=long_data.samples)
 
     return model
@@ -566,17 +575,91 @@ def apply_summary(target, aliases):
 
 def aggregate_with_aliases(aliases, names, variants):
     data = variants.copy()
-    data.columns = [apply_summary(c, aliases) for c in data.columns]
-    data = data.groupby(data.columns, axis=1).sum()
-    data["other"] = data[[c for c in data.columns if c not in names or c == "other"]].sum(axis=1)
-    data = data.drop(columns = [c for c in data.columns if c not in names and c != "other"])
-    names_in_col = [c for c in names if c in data.columns]
-    names_not_found = [c for c in names if c not in data.columns]
+    mapped_cols = [apply_summary(c, aliases) for c in data.columns]
+    data.columns = mapped_cols
+    data = data.T.groupby(level=0).sum().T
+    names_list = list(names)
+    other_cols = [c for c in data.columns if c not in names_list or c == "other"]
+    data["other"] = data[other_cols].sum(axis=1) if other_cols else 0.0
+    names_in_col = [c for c in names_list if c in data.columns and c != "other"]
+    names_not_found = [c for c in names_list if c not in data.columns]
     if names_not_found:
         print(f"Did not find variants {','.join(names_not_found)} in the base data")
-    data = data[names_in_col + ["other"]]
+    return data[names_in_col + ["other"]]
 
-    return data
+
+def aggregate_with_tree_nia(
+    selected_names: list[str],
+    variants: pd.DataFrame,
+    aliasor: Aliasor,
+    resolve_recombinants: bool = True,
+) -> pd.DataFrame:
+    """Fold every column in `variants` into its nearest selected ancestor in `selected_names` (or 'other')."""
+    names_list = [n for n in selected_names if n and n != "other"]
+    selected_set = set(names_list)
+
+    def _map_col(col: str) -> str:
+        if col == "other":
+            return "other"
+        if col in selected_set:
+            return col
+        visited: set[str] = {col}
+        curr = col
+        while curr != "":
+            parent = _resolve_parent(aliasor, curr, resolve_recombinants)
+            if parent in visited and parent != "":
+                break
+            if parent in selected_set:
+                return parent
+            visited.add(parent)
+            curr = parent
+        return "other"
+
+    grouped_series: dict[str, pd.Series] = {
+        name: pd.Series(0.0, index=variants.index) for name in names_list + ["other"]
+    }
+    for col in variants.columns:
+        target = _map_col(str(col))
+        grouped_series[target] = grouped_series[target] + variants[col]
+
+    return pd.DataFrame(grouped_series, index=variants.index)[names_list + ["other"]]
+
+
+def _is_auto_var_spec(spec) -> bool:
+    """Return True when `user_var_list` requests automatic Contour VLOpt selection."""
+    if spec is None:
+        return True
+    if isinstance(spec, str):
+        cleaned = spec.strip().upper()
+        return cleaned in ("", "AUTO")
+    if isinstance(spec, (list, tuple)):
+        tokens = [str(x).strip().upper() for x in spec if str(x).strip()]
+        return len(tokens) == 0 or tokens == ["AUTO"]
+    return False
+
+
+def _is_legacy_var_spec(spec) -> bool:
+    """Return True when `user_var_list` explicitly requests legacy hardcoded focus/combined lists."""
+    if isinstance(spec, str):
+        return spec.strip().upper() == "LEGACY"
+    if isinstance(spec, (list, tuple)):
+        tokens = [str(x).strip().upper() for x in spec if str(x).strip()]
+        return tokens == ["LEGACY"]
+    return False
+
+
+def _resolve_target_fips(us_states_cfg: list[str], st_lookup_csv: str) -> str:
+    """Map requested `us_states` list to target FIPS string for Variant List Optimizer."""
+    national_tokens = {"US", "USA", "US_GRID", "HHS_GRID", "ALL"}
+    if not us_states_cfg or any(s in national_tokens for s in us_states_cfg) or len(us_states_cfg) > 5:
+        return "US"
+    fips_codes: list[str] = []
+    for st in us_states_cfg:
+        fips = state_labels("abbr", st, "fips", st_lookup_csv)
+        if fips:
+            fips_codes.append(str(fips))
+    return ",".join(fips_codes) if fips_codes else "US"
+
 
 @cache
 def proc_state_lookup(data_path="/scif/apps/State_ST_fips.csv"):
@@ -602,7 +685,8 @@ def state_labels(label_in,label,label_out,data_path="/scif/apps/State_ST_fips.cs
     mapping.columns = cols
 
     if (label_in in cols) & (label_out in cols):
-        output = mapping[mapping[label_in] == label][label_out].values[0]
+        matches = mapping[mapping[label_in] == label][label_out].values
+        output = matches[0] if len(matches) > 0 else ''
     else:
         output = ''
 
@@ -615,7 +699,10 @@ def state_labels(label_in,label,label_out,data_path="/scif/apps/State_ST_fips.cs
 def main(
     us_states: Annotated[str, typer.Option(help="(comma-separated list of state abbreviation(s)")] = None,
     plot_grid: Annotated[str, typer.Option(help="(plot the US grid of all states)")] = None,
-    user_var_list: Annotated[str, typer.Option(help="(comma-separated list of variants to plot")] = None,
+    user_var_list: Annotated[str, typer.Option(help="('Auto' [default] for Contour VLOpt, or comma-separated list of variants to plot)")] = None,
+    num_opt_variants: Annotated[int, typer.Option(help="(Max number of variants to select in 'Auto' mode, default 12)")] = None,
+    vlopt_slot_cost: Annotated[float, typer.Option(help="(Dynamic Behavior x Support slot-cost threshold for 'Auto' mode; set 0 for fixed size)")] = None,
+    vlopt_window_weeks: Annotated[int, typer.Option(help="(Trailing lookback weeks used by Contour VLOpt in 'Auto' mode)")] = None,
     num_weeks_to_plot: Annotated[str, typer.Option(help="(number of weeks to plot)")] = None,
     last_date: Annotated[str, typer.Option(help="(Last date of data to consider, default to today if None given)")] = None,
     st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = None,
@@ -631,7 +718,10 @@ def main(
     config_default = {
         "us_states": ["HHS_GRID", "VA", "US_GRID"],
         "plot_grid": "True",
-        "user_var_list": "BA.2,JN.1,JN.1.13,KP.2,KP.2.3,KP.3,LB.1,LP.1,XEC",
+        "user_var_list": "Auto",
+        "num_opt_variants": 12,
+        "vlopt_slot_cost": 0.004,
+        "vlopt_window_weeks": 12,
         "num_weeks_to_plot": "26",
         "last_date": date.today().isoformat(),
         "st_lookup_csv": "/scif/apps/State_ST_fips.csv",
@@ -642,26 +732,36 @@ def main(
     }
 
     print(f"{Path.cwd()=}    {config_path=}")
-    config = config_default
+    config = config_default.copy()
     if config_path.exists():
         print(f"Reading config: {str(config_path)}")
         with config_path.open() as fh:
-            config.update(json.load(fh))
+            loaded_cfg = {k: v for k, v in json.load(fh).items() if v is not None and v != ""}
+            config.update(loaded_cfg)
 
     ### Regularize inputs from config file
     if config["us_states"]:
-        config["us_states"] = [s.upper() for s in config["us_states"]]
-    if type(config["user_var_list"]) is str:
-        config["user_var_list"] = [x.strip() for x in config["user_var_list"].split(",")]
+        if isinstance(config["us_states"], str):
+            config["us_states"] = [x.strip().upper() for x in config["us_states"].split(",") if x.strip()]
+        else:
+            config["us_states"] = [s.upper() for s in config["us_states"]]
+    if isinstance(config["user_var_list"], str):
+        config["user_var_list"] = [x.strip() for x in config["user_var_list"].split(",") if x.strip()]
 
 
     # Process CLI args and override the file and defaults . . .
     if us_states:
-        config["us_states"] = [x.strip().upper() for x in us_states.split(",")]
+        config["us_states"] = [x.strip().upper() for x in us_states.split(",") if x.strip()]
     if plot_grid:
         config["plot_grid"] = plot_grid
-    if user_var_list:
-        config["user_var_list"] = [x.strip() for x in user_var_list.split(",")]
+    if user_var_list is not None:
+        config["user_var_list"] = [x.strip() for x in user_var_list.split(",") if x.strip()]
+    if num_opt_variants is not None:
+        config["num_opt_variants"] = int(num_opt_variants)
+    if vlopt_slot_cost is not None:
+        config["vlopt_slot_cost"] = float(vlopt_slot_cost)
+    if vlopt_window_weeks is not None:
+        config["vlopt_window_weeks"] = int(vlopt_window_weeks)
     if num_weeks_to_plot:
         config["num_weeks_to_plot"] = num_weeks_to_plot
     if last_date:
@@ -680,29 +780,37 @@ def main(
 
     ## Calculate other parameters from the provided inputs and echo before running anything
     ### paths
-    in_data_path = Path(config["indir"]) / "outbreak_info_variants_states_long.csv"
+    indir_path = Path(config["indir"])
+    in_data_path = indir_path / "outbreak_info_variants_states_long.csv"
+    if not in_data_path.exists() and (indir_path / "outbreak_info_variants_states_long.csv.gz").exists():
+        in_data_path = indir_path / "outbreak_info_variants_states_long.csv.gz"
     outdir_path = Path(config["outdir"])
+
+    valid_last_date = False
+    try:
+        valid_last_date = bool(parser.parse(str(last_date)))
+    except ValueError:
+        valid_last_date = False
+        print(f"{last_date} is an invalid date, no truncation performed")
+
     ## Dates for plotting
     if config["num_weeks_to_plot"]:
         num_weeks = int(config["num_weeks_to_plot"])
-        start_date = pd.to_datetime("now", utc=False) - np.timedelta64(num_weeks, "W")
-        res = False
-        try:
-            res = bool(parser.parse(last_date))
-        except ValueError:
-            res = False
-        if res:
+        if valid_last_date:
             start_date = pd.to_datetime(last_date, utc=False) - np.timedelta64(num_weeks, "W")
+        else:
+            start_date = pd.to_datetime("now", utc=False) - np.timedelta64(num_weeks, "W")
     else:
         start_date = None
-
-
 
     ### Report parameters of this run to STDOUT
     print(f"{config['indir'] = }")
     print(f"{config['outdir'] = }",f"{outdir_path}")
     print(f"{config['us_states'] = }")
     print(f"{config['user_var_list'] = }")
+    print(f"{config['num_opt_variants'] = }")
+    print(f"{config['vlopt_slot_cost'] = }")
+    print(f"{config['vlopt_window_weeks'] = }")
     print(f"{config['num_weeks_to_plot'] = }",f"{start_date =}")
     print(f"{config['last_date'] = }",f"{last_date =}")
     print(f"{config['us_subplot_grid_csv'] = }")
@@ -710,49 +818,148 @@ def main(
     print(f"{config['plot_grid'] = }")
 
     ### Read input files and arrange for processing
-    # in_data_path = Path(config["indir"]) / "outbreak_info_variants_states_long.csv"
-    variants = pd.read_csv(str(in_data_path), dtype={"fips":str}, parse_dates=["date"], low_memory=False)
-    other_count = variants.pivot_table(index=["date","fips"], columns = "lineage", values="total_count", aggfunc = "mean")
-    variants = variants.pivot_table(index=["fips","date"], columns = "lineage", values="lineage_count", aggfunc = "mean").fillna(0).sort_index()
-    variants["other"] = other_count.max(axis=1) - variants.sum(axis=1)
-
-    ###  Make the lists of variants to plot
-    user_var_rules = dict()
-    config["user_var_list"] = [s.upper() for s in config["user_var_list"]]
-    user_var_rules = namer.partition_focus(config["user_var_list"])
-
-    focused_variants = aggregate_with_aliases(focus_rules, focus_names, variants)
-    user_variants = aggregate_with_aliases(user_var_rules, config["user_var_list"], variants)
-    combined_variants = aggregate_with_aliases(combined_rules, combined_names, variants)
-    #all_variants = aggregate_with_aliases(all_rules, all_names, variants)
-
-    res = False
-    try:
-        res = bool(parser.parse(last_date))
-    except ValueError:
-        res = False
-        print(f"{last_date} is an invalid date, no truncation performed")
-    ### if the date is valid do the truncation
-    if res:
+    raw_variants_df = pd.read_csv(str(in_data_path), dtype={"fips":str}, parse_dates=["date"], low_memory=False)
+    raw_variants_df["fips"] = raw_variants_df["fips"].astype(str).apply(
+        lambda s: s.zfill(2) if s.isdigit() else s
+    )
+    if valid_last_date:
         print(f"Last date is {last_date}")
-        focused_variants = focused_variants[focused_variants.index.get_level_values('date') <= last_date]
-        user_variants = user_variants[user_variants.index.get_level_values('date') <= last_date]
-        combined_variants = combined_variants[combined_variants.index.get_level_values('date') <= last_date]
+        raw_variants_df = raw_variants_df[raw_variants_df["date"] <= pd.to_datetime(last_date)].copy()
 
-    ## Write the "clean variant count" data to file
-    outdir_path = Path(config["outdir"])
+    # Synthesize national "US" rows if absent (e.g. when running on state-only archive)
+    if "US" not in set(raw_variants_df["fips"].unique()):
+        us_agg = (
+            raw_variants_df.groupby(["date", "lineage"], as_index=False)["lineage_count"]
+            .sum()
+            .assign(fips="US")
+        )
+        raw_variants_df = pd.concat([raw_variants_df, us_agg], ignore_index=True)
+
+    has_total_count = (
+        "total_count" in raw_variants_df.columns and raw_variants_df["total_count"].notna().any()
+    )
+    total_by_fips_date = (
+        raw_variants_df.groupby(["fips", "date"])["total_count"].max()
+        if has_total_count
+        else None
+    )
+    dedup_long_df = raw_variants_df.groupby(
+        ["fips", "date", "lineage"], as_index=False
+    )["lineage_count"].mean()
+    unique_lineages = dedup_long_df["lineage"].unique().tolist()
+
+    def _fold_long_to_wide(selected_names: list[str], aliasor_obj: Aliasor) -> pd.DataFrame:
+        names_list = [n for n in selected_names if n and n != "other"]
+        selected_set = set(names_list)
+        col_map: dict[str, str] = {}
+        for lin in unique_lineages:
+            s_lin = str(lin)
+            if s_lin in ("other", "Other"):
+                col_map[lin] = "other"
+            elif s_lin in selected_set:
+                col_map[lin] = s_lin
+            else:
+                visited: set[str] = {s_lin}
+                curr = s_lin
+                mapped = "other"
+                while curr != "":
+                    parent = _resolve_parent(aliasor_obj, curr, True)
+                    if parent in visited and parent != "":
+                        break
+                    if parent in selected_set:
+                        mapped = parent
+                        break
+                    visited.add(parent)
+                    curr = parent
+                col_map[lin] = mapped
+
+        folded_long = dedup_long_df.assign(
+            mapped_lineage=dedup_long_df["lineage"].map(col_map)
+        )
+        wide = (
+            folded_long.pivot_table(
+                index=["fips", "date"],
+                columns="mapped_lineage",
+                values="lineage_count",
+                aggfunc="sum",
+            )
+            .fillna(0.0)
+            .sort_index()
+        )
+        for col in names_list + ["other"]:
+            if col not in wide.columns:
+                wide[col] = 0.0
+        if total_by_fips_date is not None:
+            unaccounted = (
+                total_by_fips_date.reindex(wide.index) - wide[names_list + ["other"]].sum(axis=1)
+            ).clip(lower=0.0).fillna(0.0)
+            wide["other"] = wide["other"] + unaccounted
+        return wide[names_list + ["other"]]
+
     outdir_path.mkdir(exist_ok=True, parents=True)
-    focused_variants.reset_index().to_csv(str(outdir_path / "focused_variants.csv"), index=False)
-    user_variants.reset_index().to_csv(str(outdir_path / "user_provided_variants.csv"), index=False)
-    combined_variants.reset_index().to_csv(str(outdir_path / "combined_variants.csv"), index=False)
-    #all_variants.reset_index().to_csv(str(outdir_path / "all_variants.csv"), index=False)
+    run_namer = load_aliasor(indir_path / "alias_key.json")
 
-    ## Setting up which variant lists to loop over and parse user list
-    ## Variant lists to include (add user provided and / or fixed based on lists at top)
-    if config["user_var_list"]:
-        named_data = {"User_Provided":user_variants}
+    ### Select and fold variants according to mode: Auto (default), manual list, or Legacy
+    if _is_auto_var_spec(config["user_var_list"]):
+        max_k = int(config["num_opt_variants"])
+        slot_cost_val = float(config["vlopt_slot_cost"])
+        win_weeks = int(config["vlopt_window_weeks"])
+        target_fips = _resolve_target_fips(config["us_states"], config["st_lookup_csv"])
+        eff_end_date = last_date if valid_last_date else None
+
+        print(
+            f"Running Contour-Regularized VLOpt (Auto mode): max_variants={max_k}, "
+            f"slot_cost={slot_cost_val}, window_weeks={win_weeks}, target_fips={target_fips}"
+        )
+        sel_result = select_variant_list(
+            dedup_long_df,
+            end_date=eff_end_date,
+            window_weeks=win_weeks,
+            fips_list=target_fips,
+            fallback_fips="US",
+            max_variants=max_k,
+            dynamic_sizing=(slot_cost_val > 0.0),
+            slot_cost=slot_cost_val,
+            weighting_mode="contour",
+            resolve_recombinants=True,
+            aliasor=run_namer,
+        )
+        selected_list = sel_result.variants
+        print(f"Auto-selected {len(selected_list)} variants: {selected_list}")
+
+        auto_variants = _fold_long_to_wide(selected_list, run_namer)
+        auto_variants.reset_index().to_csv(str(outdir_path / "auto_variants.csv"), index=False)
+        (outdir_path / "auto_selected_variants.json").write_text(
+            json.dumps(sel_result.to_dict(), indent=2)
+        )
+        shares_map = sel_result.metadata.get("folded_recent_4w_shares", {})
+        pd.DataFrame(
+            [
+                {
+                    "rank": idx + 1,
+                    "variant": v,
+                    "recent_4w_folded_share": shares_map.get(v, 0.0),
+                    "effective_fips": sel_result.metadata.get("effective_fips", target_fips),
+                    "end_date": sel_result.metadata.get("end_date", ""),
+                }
+                for idx, v in enumerate(selected_list)
+            ]
+        ).to_csv(str(outdir_path / "auto_selected_variants_summary.csv"), index=False)
+
+        named_data = {"Auto": auto_variants}
+
+    elif _is_legacy_var_spec(config["user_var_list"]):
+        focused_variants = _fold_long_to_wide(focus_names, run_namer)
+        combined_variants = _fold_long_to_wide(list(combined_names), run_namer)
+        focused_variants.reset_index().to_csv(str(outdir_path / "focused_variants.csv"), index=False)
+        combined_variants.reset_index().to_csv(str(outdir_path / "combined_variants.csv"), index=False)
+        named_data = {focus_name: focused_variants, "Combined": combined_variants}
+
     else:
-        named_data = {focus_name:focused_variants, "Combined":combined_variants}
+        manual_list = [s.upper() for s in config["user_var_list"] if s]
+        user_variants = _fold_long_to_wide(manual_list, run_namer)
+        user_variants.reset_index().to_csv(str(outdir_path / "user_provided_variants.csv"), index=False)
+        named_data = {"User_Provided": user_variants}
 
 
     # MAIN EXECUTION LOOP
