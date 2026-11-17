@@ -117,11 +117,11 @@ def get_state_variants(state, data_orig, rolling=False, normalize=True):
     return data
 
 def train_state_prevalence_model(data):
-    long_data = data.melt(id_vars=["days", "samples"])
+    long_data = data.melt(id_vars=["days", "samples"], var_name="variant", value_name="value")
     long_data.samples = long_data.samples * 100 #So small numbers are still considered
     long_data.samples = long_data.samples * long_data.value
     long_data.samples = long_data.samples.apply(lambda row: floor(row)).replace(0, np.nan)
-    long_data = long_data.dropna().sort_values("days").drop(columns=["value"]).rename(columns={"variable":"variant"})
+    long_data = long_data.dropna().sort_values("days").drop(columns=["value"])
 
     unique_classes = long_data["variant"].unique()
     if len(unique_classes) == 0:
@@ -191,7 +191,8 @@ def plot_variant_predictions(state, ax, data_orig, num_days_out=60, stackplot=Tr
 
     ax.axvline(variants.index.max() - np.timedelta64(num_days_out, "D"), color="k", linestyle="--", linewidth=2)
     ax.set_ylim(0,1)
-    ax.set_xlim(variants.index.min(), variants.index.max())
+    if variants.index.min() < variants.index.max():
+        ax.set_xlim(variants.index.min(), variants.index.max())
     above_5 = ""
 
     return lines, past_variants.columns, samples, above_5, variants
@@ -221,7 +222,8 @@ def plot_state_variants(state, ax, data_orig, rolling=False, normalize=True, sta
     ax.legend(loc="upper left")
 
     ax.set_ylim(0,1)
-    ax.set_xlim(data.index.min(), data.index.max())
+    if data.index.min() < data.index.max():
+        ax.set_xlim(data.index.min(), data.index.max())
 
 def get_color_map(name, number):
     cm = plt.get_cmap(name)
@@ -903,7 +905,9 @@ def main(
                 total_by_fips_date.reindex(wide.index) - wide[names_list + ["other"]].sum(axis=1)
             ).clip(lower=0.0).fillna(0.0)
             wide["other"] = wide["other"] + unaccounted
-        return wide[names_list + ["other"]]
+        out_wide = wide[names_list + ["other"]]
+        out_wide.columns.name = None
+        return out_wide
 
     outdir_path.mkdir(exist_ok=True, parents=True)
     run_namer = load_aliasor(indir_path / "alias_key.json")
