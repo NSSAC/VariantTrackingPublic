@@ -86,6 +86,17 @@ def get_state_variants(state, data_orig, rolling=False, normalize=True):
     data = data_orig.copy().loc[state]
     samples = data.sum(axis=1)
 
+    # For national US series, trim noisy ultra-low-count submission-lag tail days
+    # adaptively (10% of recent 90-day median, rather than a hardcoded 2021 >200 threshold)
+    if state in ["US", "USA"] and len(samples) > 0:
+        recent_nonzero = samples[samples > 0].tail(90)
+        if len(recent_nonzero) > 0:
+            min_us_samples = max(5.0, 0.10 * float(recent_nonzero.median()))
+            if (samples >= min_us_samples).any():
+                keep_mask = samples >= min_us_samples
+                data = data.loc[keep_mask]
+                samples = samples.loc[keep_mask]
+
     if rolling:
         data = data.rolling(7, min_periods=1).mean()
     else:
@@ -93,19 +104,15 @@ def get_state_variants(state, data_orig, rolling=False, normalize=True):
         if n_rows >= 5:
             win = min(31, n_rows if n_rows % 2 == 1 else n_rows - 1)
             data = data.apply(lambda col: savgol_filter(col, win, 1), axis=0)
-        else:
+        elif n_rows >= 1:
             data = data.rolling(max(1, n_rows), min_periods=1).mean()
 
     data = data.where(data > 0, other=0)
     data.other = data.other.replace(0, 0.001)
-    if normalize:
+    if normalize and len(data) > 0:
         data = data.divide(data.sum(axis=1), axis=0)
     data["samples"] = samples
-    data["days"] = data.index
-    data.days = (data.days - data.index.min()).dt.days
-
-    if state in ["US", "USA"] and (data.samples > 200).any():
-        data = data[data.samples > 200]
+    data["days"] = (data.index - data.index.min()).days if len(data) > 0 else 0
 
     return data
 
@@ -132,24 +139,25 @@ def predict_variants(state, data_orig, start_at, num_days_out=60, rolling=False,
 
     data = get_state_variants(state, data_orig, rolling=rolling)
     if variants:
-        variants += ["samples", "days"]
-        non_var_cols = [c for c in data.columns if c not in variants]
+        keep_vars = list(variants) + ["samples", "days"]
+        non_var_cols = [c for c in data.columns if c not in keep_vars]
         data["other"] = data[non_var_cols].sum(axis=1)
-        data = data[variants + ["other"]]
-    data = data.loc[start_at:]
-    data.days = data.apply(lambda row: (row.index - data.index.min()).days)["days"]
+        data = data[list(variants) + ["other", "samples", "days"]]
+    data = data.loc[start_at:].copy()
+    if data.empty:
+        raise ValueError(f"No sequence observations for state={state} on or after {start_at}")
+    data["days"] = (data.index - data.index.min()).days
 
     variant_names = [c for c in data.columns if c not in ["samples", "days"]]
-#     data = data[set(data.columns)]
     model = train_state_prevalence_model(data)
-    num_days = (data.index.max() - data.index.min()).days + num_days_out
+    num_days = int((data.index.max() - data.index.min()).days) + num_days_out + 1
 
-    x_pred = np.array(range(0, num_days)).reshape(-1,1)
+    x_pred = np.arange(0, num_days).reshape(-1, 1)
     preds = model.predict_proba(x_pred)
     preds = pd.DataFrame(preds, columns=model.classes_)
-    preds.index = pd.Series(preds.index).apply(lambda row: data.index.min() + np.timedelta64(row, "D"))
+    preds.index = pd.date_range(start=data.index.min(), periods=num_days, freq="D")
     for column in set(variant_names) - set(preds.columns):
-        preds[column] = 0
+        preds[column] = 0.0
     preds = preds[variant_names]
 
     return preds, data[["samples"]]
@@ -157,7 +165,6 @@ def predict_variants(state, data_orig, start_at, num_days_out=60, rolling=False,
 def plot_variant_predictions(state, ax, data_orig, num_days_out=60, stackplot=True, rolling=False, start_at = None, outdir="output"):
 
     if start_at is None:
-        #start_at = pd.to_datetime("now", utc=True) - np.timedelta64(5, "M")
         start_at = pd.to_datetime("now", utc=False) - np.timedelta64(26, "W")
 
     variants, samples = predict_variants(state, data_orig, start_at, num_days_out=num_days_out, rolling=rolling)
@@ -185,9 +192,7 @@ def plot_variant_predictions(state, ax, data_orig, num_days_out=60, stackplot=Tr
     ax.axvline(variants.index.max() - np.timedelta64(num_days_out, "D"), color="k", linestyle="--", linewidth=2)
     ax.set_ylim(0,1)
     ax.set_xlim(variants.index.min(), variants.index.max())
-    above_5 = "" #str(above_5).split()[0]
-    ##out_file_path = Path(outdir) / f"predicted_variants_{state}.csv"
-    #variants.to_csv(str(out_file_path))
+    above_5 = ""
 
     return lines, past_variants.columns, samples, above_5, variants
 
@@ -195,8 +200,7 @@ def plot_state_variants(state, ax, data_orig, rolling=False, normalize=True, sta
 
     if variant_names is not None:
         variant_names = list(variant_names)
-        data = data[variant_names]
-
+        data = data_orig[variant_names].copy()
     else:
         data = data_orig.copy()
         variant_names = data.columns
@@ -204,6 +208,8 @@ def plot_state_variants(state, ax, data_orig, rolling=False, normalize=True, sta
     data = get_state_variants(state, data, rolling=rolling, normalize=normalize)
     data = data.loc[start_at:]
     data = data.drop(columns=["samples", "days"])
+    if data.empty:
+        raise ValueError(f"No sequence observations for state={state} on or after {start_at}")
 
     if stackplot:
         ax.set_prop_cycle(color=get_color_map("tab20", data.shape[1]))
@@ -502,7 +508,7 @@ def plot_predictions(stackplot, data, name, us_states = ['VA','US'],
             #fig.legend(loc='lower left', fontsize=32)
 
             plt.tight_layout()
-            plot_file1_path = plot_dir_path / f"{us_state}_voc_prevalence_proportions_ground_truth_{stackplot_str}_{name}.png"
+            plot_file1_path = plot_dir_path / f"{us_state}_voc_prevalence_proportions_predictions_{stackplot_str}_{name}.png"
             plt.savefig(str(plot_file1_path), dpi=100, bbox_inches="tight", facecolor="white")
             plt.close()
 
