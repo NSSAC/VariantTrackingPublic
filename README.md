@@ -43,10 +43,18 @@ pip install git+https://github.com/NSSAC/variant-list-optimizer.git
 # 1. Pull latest US & state lineage counts from CoV-Spectrum into ./data
 python scif/apps/VTP_pull/bin/pull_strain_data.py --outdir ./data
 
-# 2. Run Contour VLOpt ('Auto' default) and generate prevalence & forecast plots in ./output
+# 2a. Run Contour VLOpt ('Auto' default) on a high-surveillance showcase window (H1 2024 JN.1 -> KP.2/KP.3/LB.1)
 python scif/apps/VTP_plot_variant/bin/variant_plotting.py \
     --indir ./data \
-    --outdir ./output \
+    --outdir ./output_2024h1 \
+    --us_states VA,US,US_GRID \
+    --last_date 2024-07-01 \
+    --num_opt_variants 12
+
+# 2b. Or omit --last_date to run up to the latest available surveillance date
+python scif/apps/VTP_plot_variant/bin/variant_plotting.py \
+    --indir ./data \
+    --outdir ./output_latest \
     --us_states VA,US,US_GRID \
     --num_opt_variants 12
 ```
@@ -69,8 +77,9 @@ apptainer pull docker://ghcr.io/nssac/varianttrackingpublic:0.15.0
 Run in default `Auto` (Contour `VLOpt`) mode—note that `VTP_pull` automatically skips re-downloading if `output/VTP_pull/outbreak_info_variants_states_long.csv` is already present and $<7$ days old:
 ```bash
 mkdir -p output
+# Showcase high-surveillance H1 2024 transition (--last_date 2024-07-01), or omit --last_date for latest data:
 apptainer run --bind=output:/scif/data varianttrackingpublic_0.15.0.sif \
-    run VTP_plot_variant --us_states VA,US,US_GRID --num_opt_variants 12
+    run VTP_plot_variant --us_states VA,US,US_GRID --last_date 2024-07-01 --num_opt_variants 12
 ```
 
 Override with a manual comma-separated variant list:
