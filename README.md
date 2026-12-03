@@ -1,26 +1,39 @@
-# Variant Tracking from Public Repositories
-This analytic container pulls the most recent variant prevalences by querying [CoV-spectrum](https://cov-spectrum.org/explore/United%20States/AllSamples/Past6M)
-through API calls for the US and all states, and stores a large dataset of all variants, all states, and all dates.  Using this data structure visualizations and 
-forecasts on future variant prevalences are produced 
+# Variant Tracking from Public Repositories (`VTP`)
 
+This analytic pipeline queries public genomic surveillance repositories via [CoV-Spectrum / LAPIS](https://cov-spectrum.org/explore/United%20States/AllSamples/Past6M) for the United States and all 50 states, selects an ancestor-folded variant watchlist using **Contour-Regularized Variant List Optimization (`VLOpt`)**, and generates situational prevalence plots and short-term multinomial logistic forecasts.
 
-### Situational Updates
-Visualizations and summarized data are produced that report on the current state of publicly reported data.  These visualizations are done at the whole contry level,
-as well as at a state level.  Both line plots as well as normalized stackplots are currently implemented
-![download](https://github.com/NSSAC/VariantTrackingPublic/assets/1503504/667cf91b-b734-4c98-8330-43ac8013d96c)
+### Situational Updates & Short-Term Forecasts
+Both smoothed line plots (Savitzky–Golay and 7-day rolling) and normalized stacked area plots are generated at national (`US`), individual state (`VA`, `GA`, etc.), 50-state grid (`US_GRID`), and HHS regional (`HHS_GRID`) levels, alongside short-term logistic prevalence projections:
 
-![download](https://github.com/NSSAC/VariantTrackingPublic/assets/1503504/e570bbea-2381-4064-b991-fa172ea3362c)
+![Situational stackplot](https://github.com/NSSAC/VariantTrackingPublic/assets/1503504/667cf91b-b734-4c98-8330-43ac8013d96c)
 
+![Situational lines](https://github.com/NSSAC/VariantTrackingPublic/assets/1503504/e570bbea-2381-4064-b991-fa172ea3362c)
 
-### Predicted Variant Prevalence
-Visualizations and data are produced by this container for short term forecasts of variant prevalence.
-![download](https://github.com/NSSAC/VariantTrackingPublic/assets/1503504/4bea41d9-00d6-4c12-b965-1c75f7254661)
+![Short-term forecast](https://github.com/NSSAC/VariantTrackingPublic/assets/1503504/4bea41d9-00d6-4c12-b965-1c75f7254661)
 
+---
 
+## Variant Selection & Run Modes (`variant_plotting.py`)
 
-### Running Directly with Python (Without Apptainer)
+`variant_plotting.py` supports three variant-selection modes via `--user_var_list`:
 
-You can also run data pulling, Contour-Regularized `VLOpt` selection, and prevalence/forecast plotting directly from a Python >=3.11 environment:
+| Mode (`--user_var_list`) | Description | Key Tuning Flags |
+| :--- | :--- | :--- |
+| **`Auto`** *(default)* | Runs **Contour-Regularized `VLOpt`** over a trailing lookback window to select up to $K_{\max}$ epidemiologically distinct variants and fold all unmonitored descendants into their nearest selected ancestor (or `other`). | `--num_opt_variants 12` (max variants)<br>`--vlopt_slot_cost 0.004` (`>0` enables dynamic right-sizing; `0` forces exact fixed size)<br>`--vlopt_window_weeks 12` (contour lookback) |
+| **Comma-separated list** *(e.g. `LP.8.1,NB.1.8.1,XFG`)* | **`User_Provided`** mode: tracks the exact user-specified Pango lineages and folds circulating descendants upward along the Pango DAG into those lineages (or `other`). | `--user_var_list LP.8.1,NB.1.8.1,XFG` |
+| **`Legacy`** | Reproduces historical static reference panels (`Omicron` focus panel and multi-era `Combined` panel). | `--user_var_list Legacy` |
+
+### Common Geographic & Temporal Flags
+* **`--us_states`**: Comma-separated target views to render—supports 2-letter state codes (`VA`, `MD`, `CA`), `US` (national plot), `US_GRID` (all-state cartogram grid), and `HHS_GRID` (10 HHS regions).
+* **`--last_date YYYY-MM-DD`**: Truncates observations after `YYYY-MM-DD` for retrospective analyses or trimming recent submission-lag tails (defaults to today).
+* **`--num_weeks_to_plot`**: Width of the plotted x-axis window in weeks prior to `--last_date` (default: `26`).
+* **`--config path/to/config.json`**: Optional JSON config file overriding CLI defaults (omitted by default).
+
+---
+
+## Option A: Running Directly with Python (Without Apptainer)
+
+You can run both the CoV-Spectrum data pull (`pull_strain_data.py`) and the `VLOpt` + plotting pipeline (`variant_plotting.py`) directly in a Python $\ge 3.11$ environment:
 
 ```bash
 pip install numpy pandas scipy networkx click more-itertools pyarrow pandera h5py requests scikit-learn matplotlib statsmodels typer typer-config
@@ -31,68 +44,59 @@ pip install git+https://github.com/NSSAC/variant-list-optimizer.git
 python scif/apps/VTP_pull/bin/pull_strain_data.py --outdir ./data
 
 # 2. Run Contour VLOpt ('Auto' default) and generate prevalence & forecast plots in ./output
-python scif/apps/VTP_plot_variant/bin/variant_plotting.py --indir ./data --outdir ./output --us_states VA,US,US_GRID --num_opt_variants 12
+python scif/apps/VTP_plot_variant/bin/variant_plotting.py \
+    --indir ./data \
+    --outdir ./output \
+    --us_states VA,US,US_GRID \
+    --num_opt_variants 12
 ```
 
-### Development notes
-To further develop on this container, make the changes and the check it back into the repository.
+Key outputs written to `--outdir`:
+* `auto_selected_variants_summary.csv` & `auto_selected_variants.json` — Selected `VLOpt` watchlist, 4-week folded shares, and full lineage $\to$ ancestor folding map.
+* `auto_variants.csv` — Daily ancestor-folded sequence counts by location.
+* `*_ground_truth_{rolling,savgol}_{lines,stackplot}_Auto.png` — Smoothed prevalence line and stack plots.
+* `*_predictions_{lines,stackplot}_Auto.png` & `*_predicted_variants_Auto.csv` — Short-term logistic prevalence forecasts.
 
-1. git add and git commit major changes.
-2. Don't forget to update the version in the config.json
-3. push origin the remote
-4. git tag v0.1.n (vmajor.minor.patch; major: breaking changes to the interface, minor: added features, patch: bug fixes)
-5. git push origin v0.1.n (this triggers the build on the repository)
+---
 
-Under the "Actions" tab above you can track the progress on the automatic build of the container or receive any errors
-Once built to test out locally you can pull the container and then execute commands in it:
+## Option B: Running via Apptainer (`0.15.0+`)
 
-Pull the container (uses the docker protocol):  
+Pull the prebuilt container:
+```bash
+apptainer pull docker://ghcr.io/nssac/varianttrackingpublic:0.15.0
 ```
-apptainer pull docker://ghcr.io/nssac/varianttrackingpublic:0.4
-```
-Then you can run it.  The --bind option provides a path to a local folder that can be written to.  You can also use this to over-ride the containers copies of code so you can update a local copy of the code but execute it within the container (eg saving the building and downloading of the container each time).
-```
+
+Run in default `Auto` (Contour `VLOpt`) mode—note that `VTP_pull` automatically skips re-downloading if `output/VTP_pull/outbreak_info_variants_states_long.csv` is already present and $<7$ days old:
+```bash
 mkdir -p output
-apptainer run --bind=output:/scif/data varianttrackingpublic_0.4.sif run VTP_plot_variant
+apptainer run --bind=output:/scif/data varianttrackingpublic_0.15.0.sif \
+    run VTP_plot_variant --us_states VA,US,US_GRID --num_opt_variants 12
 ```
 
-You can test local changes to scripts, in the context of the container provisions,
-by cloning this repository and taking advantage of the fact that apptainer will
-implicitly bind in your current directory. E.g.:
-```
-git clone https://github.com/NSSAC/VariantTrackingPublic.git
-cd VariantTrackingPublic
-apptainer pull docker://ghcr.io/nssac/varianttrackingpublic:0.4
-mkdir -p output
-apptainer shell --bind=output:/scif/data varianttrackingpublic_0.4.sif
-pushd scif/apps/VTP_plot_variant/bin
-# edit variant_plotting.py
-# run it
-./variant_plotting.py
-popd
-ls output
-# VTP_plot_variant  VTP_pull
-exit
+Override with a manual comma-separated variant list:
+```bash
+apptainer run --bind=output:/scif/data varianttrackingpublic_0.15.0.sif \
+    run VTP_plot_variant --us_states VA,GA --user_var_list LP.8.1,NB.1.8.1,XFG,XEC,KP.3.1.1
 ```
 
-From command line on Rivanna directly (uses `--user_var_list Auto` with Contour-Regularized VLOpt by default):
-```
-apptainer run --bind=output:/scif/data varianttrackingpublic_0.15.0.sif run VTP_plot_variant --us_states VA,US --num_opt_variants 12
-```
-or overriding with a manual comma-separated variant list:
-```
-apptainer run --bind=scif/apps/VTP_plot_variant/bin:/scif/apps/VTP_plot_variant/bin --bind=output:/scif/data varianttrackingpublic_0.15.0.sif run VTP_plot_variant --us_states VA,GA --user_var_list LP.8.1,XFC,XEC,LF.7.7.2,LF.7,MC.10.1,LB.1.3.1,KP.3.1.1,XEC.4,PA.1,LF.7.7.1,NB.1.8
-```
-
-For debugging you can shell into the container and execute scripts directly
-Shelling in:
-```
-apptainer run --bind .:/local --bind=scif/apps/VTP_plot_variant/bin:/scif/appsbin --bind=output:/scif/data varianttrackingpublic_0.7.sif shell VTP_plot_variant
-```
-and exectuting inside
-```
-Apptainer> /scif/apps/VTP_plot_variant/bin/variant_plotting.py --config /local/vtp_config.json
+Test local script edits inside the container without rebuilding:
+```bash
+apptainer run \
+    --bind=scif/apps/VTP_plot_variant/bin:/scif/apps/VTP_plot_variant/bin \
+    --bind=output:/scif/data \
+    varianttrackingpublic_0.15.0.sif \
+    run VTP_plot_variant --us_states VA,US --num_opt_variants 12
 ```
 
-Make sure to commit and push any working updates to Github (including corresponding changes to the
-[app recipe](VariantTrackingPublic.scif) and the Sciduct [config.json](config.json) file.
+---
+
+## Development & Container Release Notes
+
+1. Commit changes to [VariantTrackingPublic.scif](VariantTrackingPublic.scif), [config.json](config.json), and `scif/apps/`.
+2. Bump `"version"` in [config.json](config.json).
+3. Push `main` and push a matching semver tag to trigger `.github/workflows/build_docker.yml`:
+   ```bash
+   git push origin main
+   git tag v0.15.1
+   git push origin v0.15.1
+   ```
