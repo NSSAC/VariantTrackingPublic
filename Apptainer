@@ -3,7 +3,7 @@ From: ghcr.io/nssac/mambascif
 
 %files
 config.json
-scif
+vtp/* /scif/
 *.scif
 
 %post

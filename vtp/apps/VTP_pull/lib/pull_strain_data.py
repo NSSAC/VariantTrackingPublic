@@ -327,8 +327,8 @@ def run_outbreak(states):
 
 @app.command()
 def main(
-    st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = DEFAULT_ST_LOOKUP,
-    us_states: Annotated[str, typer.Option(help="(comma-separated list of )state abbreviation(s)")] = None,
+    st_lookup_csv: Annotated[str, typer.Option("--st-lookup-csv", "--st_lookup_csv", help="State, ST, fips csv path")] = DEFAULT_ST_LOOKUP,
+    us_states: Annotated[str, typer.Option("--us-states", "--us_states", help="(comma-separated list of state abbreviation(s))")] = None,
     outdir: Annotated[str, typer.Option(help="output directory")] = None,
     config: Annotated[str, typer.Option(help="json config file path")] = None,
 ):

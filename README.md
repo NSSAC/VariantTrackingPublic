@@ -15,18 +15,18 @@ Both smoothed line plots (Savitzky–Golay and 7-day rolling) and normalized sta
 
 ## Variant Selection & Run Modes (`variant_plotting.py`)
 
-`variant_plotting.py` supports three variant-selection modes via `--user_var_list`:
+`variant_plotting.py` supports three variant-selection modes via `--user-var-list`:
 
-| Mode (`--user_var_list`) | Description | Key Tuning Flags |
+| Mode (`--user-var-list`) | Description | Key Tuning Flags |
 | :--- | :--- | :--- |
-| **`Auto`** *(default)* | Runs **Contour-Regularized `VLOpt`** over a trailing lookback window to select up to $K_{\max}$ epidemiologically distinct variants and fold all unmonitored descendants into their nearest selected ancestor (or `other`). | `--num_opt_variants 12` (max variants)<br>`--vlopt_slot_cost 0.004` (`>0` enables dynamic right-sizing; `0` forces exact fixed size)<br>`--vlopt_window_weeks 12` (contour lookback) |
-| **Comma-separated list** *(e.g. `LP.8.1,NB.1.8.1,XFG`)* | **`User_Provided`** mode: tracks the exact user-specified Pango lineages and folds circulating descendants upward along the Pango DAG into those lineages (or `other`). | `--user_var_list LP.8.1,NB.1.8.1,XFG` |
-| **`Legacy`** | Reproduces historical static reference panels (`Omicron` focus panel and multi-era `Combined` panel). | `--user_var_list Legacy` |
+| **`Auto`** *(default)* | Runs **Contour-Regularized `VLOpt`** over a trailing lookback window to select up to $K_{\max}$ epidemiologically distinct variants and fold all unmonitored descendants into their nearest selected ancestor (or `other`). | `--num-opt-variants 12` (max variants)<br>`--vlopt-slot-cost 0.004` (`>0` enables dynamic right-sizing; `0` forces exact fixed size)<br>`--vlopt-window-weeks 12` (contour lookback) |
+| **Comma-separated list** *(e.g. `LP.8.1,NB.1.8.1,XFG`)* | **`User_Provided`** mode: tracks the exact user-specified Pango lineages and folds circulating descendants upward along the Pango DAG into those lineages (or `other`). | `--user-var-list LP.8.1,NB.1.8.1,XFG` |
+| **`Legacy`** | Reproduces historical static reference panels (`Omicron` focus panel and multi-era `Combined` panel). | `--user-var-list Legacy` |
 
 ### Common Geographic & Temporal Flags
-* **`--us_states`**: Comma-separated target views to render—supports 2-letter state codes (`VA`, `MD`, `CA`), `US` (national plot), `US_GRID` (all-state cartogram grid), and `HHS_GRID` (10 HHS regions).
-* **`--last_date YYYY-MM-DD`**: Truncates observations after `YYYY-MM-DD` for retrospective analyses or trimming recent submission-lag tails (defaults to today).
-* **`--num_weeks_to_plot`**: Width of the plotted x-axis window in weeks prior to `--last_date` (default: `26`).
+* **`--us-states`**: Comma-separated target views to render—supports 2-letter state codes (`VA`, `MD`, `CA`), `US` (national plot), `US_GRID` (all-state cartogram grid), and `HHS_GRID` (10 HHS regions).
+* **`--last-date YYYY-MM-DD`**: Truncates observations after `YYYY-MM-DD` for retrospective analyses or trimming recent submission-lag tails (defaults to today).
+* **`--num-weeks-to-plot`**: Width of the plotted x-axis window in weeks prior to `--last-date` (default: `26`).
 * **`--config path/to/config.json`**: Optional JSON config file overriding CLI defaults (omitted by default).
 
 ---
@@ -41,22 +41,22 @@ pip install git+https://github.com/aswarren/pango_aliasor.git
 pip install git+https://github.com/NSSAC/variant-list-optimizer.git
 
 # 1. Pull latest US & state lineage counts from CoV-Spectrum into ./data
-python scif/apps/VTP_pull/bin/pull_strain_data.py --outdir ./data
+python vtp/apps/VTP_pull/bin/pull_strain_data.py --outdir ./data
 
 # 2a. Run Contour VLOpt ('Auto' default) on a high-surveillance showcase window (H1 2024 JN.1 -> KP.2/KP.3/LB.1)
-python scif/apps/VTP_plot_variant/bin/variant_plotting.py \
+python vtp/apps/VTP_plot_variant/bin/variant_plotting.py \
     --indir ./data \
     --outdir ./output_2024h1 \
-    --us_states VA,US,US_GRID \
-    --last_date 2024-07-01 \
-    --num_opt_variants 12
+    --us-states VA,US,US_GRID \
+    --last-date 2024-07-01 \
+    --num-opt-variants 12
 
-# 2b. Or omit --last_date to run up to the latest available surveillance date
-python scif/apps/VTP_plot_variant/bin/variant_plotting.py \
+# 2b. Or omit --last-date to run up to the latest available surveillance date
+python vtp/apps/VTP_plot_variant/bin/variant_plotting.py \
     --indir ./data \
     --outdir ./output_latest \
-    --us_states VA,US,US_GRID \
-    --num_opt_variants 12
+    --us-states VA,US,US_GRID \
+    --num-opt-variants 12
 ```
 
 Key outputs written to `--outdir`:
@@ -71,37 +71,37 @@ Key outputs written to `--outdir`:
 
 Pull the prebuilt container:
 ```bash
-apptainer pull docker://ghcr.io/nssac/varianttrackingpublic:0.15.0
+apptainer pull docker://ghcr.io/nssac/varianttrackingpublic:0.15.1
 ```
 
 Run in default `Auto` (Contour `VLOpt`) mode—note that `VTP_pull` automatically skips re-downloading if `output/VTP_pull/outbreak_info_variants_states_long.csv` is already present and $<7$ days old:
 ```bash
 mkdir -p output
-# Showcase high-surveillance H1 2024 transition (--last_date 2024-07-01), or omit --last_date for latest data:
-apptainer run --bind=output:/scif/data varianttrackingpublic_0.15.0.sif \
-    run VTP_plot_variant --us_states VA,US,US_GRID --last_date 2024-07-01 --num_opt_variants 12
+# Showcase high-surveillance H1 2024 transition (--last-date 2024-07-01), or omit --last-date for latest data:
+apptainer run --bind=output:/scif/data varianttrackingpublic_0.15.1.sif \
+    run VTP_plot_variant --us-states VA,US,US_GRID --last-date 2024-07-01 --num-opt-variants 12
 ```
 
 Override with a manual comma-separated variant list:
 ```bash
-apptainer run --bind=output:/scif/data varianttrackingpublic_0.15.0.sif \
-    run VTP_plot_variant --us_states VA,GA --user_var_list LP.8.1,NB.1.8.1,XFG,XEC,KP.3.1.1
+apptainer run --bind=output:/scif/data varianttrackingpublic_0.15.1.sif \
+    run VTP_plot_variant --us-states VA,GA --user-var-list LP.8.1,NB.1.8.1,XFG,XEC,KP.3.1.1
 ```
 
 Test local script edits inside the container without rebuilding:
 ```bash
 apptainer run \
-    --bind=scif/apps/VTP_plot_variant/bin:/scif/apps/VTP_plot_variant/bin \
+    --bind=vtp/apps/VTP_plot_variant/bin:/scif/apps/VTP_plot_variant/bin \
     --bind=output:/scif/data \
-    varianttrackingpublic_0.15.0.sif \
-    run VTP_plot_variant --us_states VA,US --num_opt_variants 12
+    varianttrackingpublic_0.15.1.sif \
+    run VTP_plot_variant --us-states VA,US --num-opt-variants 12
 ```
 
 ---
 
 ## Development & Container Release Notes
 
-1. Commit changes to [VariantTrackingPublic.scif](VariantTrackingPublic.scif), [config.json](config.json), and `scif/apps/`.
+1. Commit changes to [VariantTrackingPublic.scif](VariantTrackingPublic.scif), [config.json](config.json), and `vtp/apps/`.
 2. Bump `"version"` in [config.json](config.json).
 3. Push `main` and push a matching semver tag to trigger `.github/workflows/build_docker.yml`:
    ```bash

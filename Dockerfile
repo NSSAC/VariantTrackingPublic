@@ -6,7 +6,7 @@ ENV VERSION=${VERSION:-0.0.0}
 RUN mkdir -p /run/secrets
 
 COPY config.json /
-COPY scif /scif/
+COPY vtp /scif/
 COPY sciduct.scif /
 COPY VariantTrackingPublic.scif /
 
