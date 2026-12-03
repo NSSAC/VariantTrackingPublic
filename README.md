@@ -18,6 +18,22 @@ Visualizations and data are produced by this container for short term forecasts 
 
 
 
+### Running Directly with Python (Without Apptainer)
+
+You can also run data pulling, Contour-Regularized `VLOpt` selection, and prevalence/forecast plotting directly from a Python >=3.11 environment:
+
+```bash
+pip install numpy pandas scipy networkx click more-itertools pyarrow pandera h5py requests scikit-learn matplotlib statsmodels typer typer-config
+pip install git+https://github.com/aswarren/pango_aliasor.git
+pip install git+https://github.com/NSSAC/variant-list-optimizer.git
+
+# 1. Pull latest US & state lineage counts from CoV-Spectrum into ./data
+python scif/apps/VTP_pull/bin/pull_strain_data.py --outdir ./data
+
+# 2. Run Contour VLOpt ('Auto' default) and generate prevalence & forecast plots in ./output
+python scif/apps/VTP_plot_variant/bin/variant_plotting.py --indir ./data --outdir ./output --us_states VA,US,US_GRID --num_opt_variants 12
+```
+
 ### Development notes
 To further develop on this container, make the changes and the check it back into the repository.
 
@@ -50,9 +66,9 @@ apptainer pull docker://ghcr.io/nssac/varianttrackingpublic:0.4
 mkdir -p output
 apptainer shell --bind=output:/scif/data varianttrackingpublic_0.4.sif
 pushd scif/apps/VTP_plot_variant/bin
-# edit gisaid_style_variant_plotting.py
+# edit variant_plotting.py
 # run it
-./gisaid_style_variant_plotting.py
+./variant_plotting.py
 popd
 ls output
 # VTP_plot_variant  VTP_pull
@@ -75,7 +91,7 @@ apptainer run --bind .:/local --bind=scif/apps/VTP_plot_variant/bin:/scif/appsbi
 ```
 and exectuting inside
 ```
-Apptainer> /scif/apps/VTP_plot_variant/bin/gisaid_style_variant_plotting.py --config /local/vtp_config.json
+Apptainer> /scif/apps/VTP_plot_variant/bin/variant_plotting.py --config /local/vtp_config.json
 ```
 
 Make sure to commit and push any working updates to Github (including corresponding changes to the

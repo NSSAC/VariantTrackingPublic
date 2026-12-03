@@ -8,7 +8,6 @@ dependencies:
   - pip
   - pip:
     - click
-    - gurobipy
     - h5py
     - ipykernel
     - ipython
@@ -56,7 +55,7 @@ elif [ -d "/cache/" ]; then
 		cp /cache/VTP_pull/outbreak_info_variants_states_long.csv $SCIF_APPDATA/
 	else
 		echo "No cached data found, pulling..."
-		pull_outbreak_info_strain_data.py
+		pull_strain_data.py
 	fi
 
 	if [ -s "$SCIF_APPDATA/outbreak_info_variants_states_long.csv" ]; then
@@ -70,7 +69,7 @@ elif [ -d "/cache/" ]; then
 	fi
 else
 	echo "Pulling fresh data..."
-	pull_outbreak_info_strain_data.py
+	pull_strain_data.py
 fi
 
 if [ -s "$SCIF_APPDATA/outbreak_info_variants_states_long.csv" ]; then
@@ -97,7 +96,7 @@ chmod -R +x $SCIF_APPBIN
 
 %apprun VTP_plot_variant
 mkdir -p $SCIF_APPDATA
-CMD="gisaid_style_variant_plotting.py $@"
+CMD="variant_plotting.py $@"
 scif run VTP_pull && echo "Running $CMD" &&  $CMD &&
 echo "Completed variant plots"
 

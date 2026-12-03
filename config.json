@@ -98,6 +98,6 @@
     "Dustin Machi <dm8qs@virginia.edu>"
   ],
   "description": "VariantTrackingPublic",
-  "license": "Commercial",
+  "license": "MIT",
   "version": "0.15.0"
 }

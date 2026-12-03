@@ -24,6 +24,14 @@ from variant_list_optimizer import select_variant_list
 from variant_list_optimizer.make_graph import _resolve_parent
 
 app = typer.Typer()
+
+APPS_DIR = Path('/scif/apps') if Path('/scif/apps').exists() else Path(__file__).resolve().parents[2]
+DEFAULT_ST_LOOKUP = str(APPS_DIR / 'State_ST_fips.csv')
+DEFAULT_US_GRID = str(APPS_DIR / 'us_subplot_grid.csv')
+DEFAULT_HHS_GRID = str(APPS_DIR / 'hhs_subplot_grid.csv')
+DEFAULT_INDIR = '/scif/data/VTP_pull' if Path('/scif/data').exists() else './data'
+DEFAULT_OUTDIR = '/scif/data/VTP_plot_variant' if Path('/scif/data').exists() else './output'
+
 """
 CONFIG PARAMS
 """
@@ -232,15 +240,15 @@ def get_color_map(name, number):
     tab_variant_colors = [scalarMap.to_rgba(i) for i in range(number)]
     return tab_variant_colors
 
-def get_us_grid(data_path="/scif/apps/us_subplot_grid.csv"):
+def get_us_grid(data_path=DEFAULT_US_GRID):
     # state_hhs = pd.read_csv(data_path,usecols=[0,1,2,3],names=['sFIPS','HHS','state','StateName'],dtype=str)
     # state_hhs['HHS'] = state_hhs.HHS.apply(lambda x: 'HHS Region {}'.format(x))
     return pd.read_csv(str(data_path))
 
 def plot_gt(stackplot, rolling, data, name, us_states = ['VA','US'], start_at = None,
-            st_lookup_csv="/scif/apps/State_ST_fips.csv",
-            us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv",
-            hhs_supplot_grid_csv="/scif/apps/hhs_subplot_grid.csv", plot_dir="output"):
+            st_lookup_csv=DEFAULT_ST_LOOKUP,
+            us_subplot_grid_csv=DEFAULT_US_GRID,
+            hhs_supplot_grid_csv=DEFAULT_HHS_GRID, plot_dir="output"):
 
     plot_dir_path = Path(plot_dir)
 
@@ -378,8 +386,8 @@ def plot_gt(stackplot, rolling, data, name, us_states = ['VA','US'], start_at = 
 
         ### Plot individual states
         else:
-            st_name = state_labels('abbr',us_state,'name')
-            st_fips = state_labels('abbr',us_state,'fips')
+            st_name = state_labels('abbr', us_state, 'name', st_lookup_csv)
+            st_fips = state_labels('abbr', us_state, 'fips', st_lookup_csv)
 
 
             fig, ax = plt.subplots(figsize=(10,8))
@@ -396,9 +404,9 @@ def plot_gt(stackplot, rolling, data, name, us_states = ['VA','US'], start_at = 
 
 
 def plot_predictions(stackplot, data, name, us_states = ['VA','US'],
-                     st_lookup_csv="/scif/apps/State_ST_fips.csv",
-                     us_subplot_grid_csv="/scif/apps/us_subplot_grid.csv",
-                     hhs_supplot_grid_csv="/scif/apps/hhs_subplot_grid.csv",
+                     st_lookup_csv=DEFAULT_ST_LOOKUP,
+                     us_subplot_grid_csv=DEFAULT_US_GRID,
+                     hhs_supplot_grid_csv=DEFAULT_HHS_GRID,
                      prediction_start=None, plot_dir="output"):
 
     plot_dir_path = Path(plot_dir)
@@ -537,8 +545,8 @@ def plot_predictions(stackplot, data, name, us_states = ['VA','US'],
 
         ###  Plot individual states
         else:
-            st_name = state_labels('abbr',us_state,'name')
-            st_fips = state_labels('abbr',us_state,'fips')
+            st_name = state_labels('abbr', us_state, 'name', st_lookup_csv)
+            st_fips = state_labels('abbr', us_state, 'fips', st_lookup_csv)
 
             fig, ax = plt.subplots(figsize=(10,8))
             h1, l1, _, above_5_date_6172, variants = plot_variant_predictions(st_fips, ax, data, stackplot=stackplot, start_at=prediction_start, outdir=plot_dir)
@@ -673,7 +681,7 @@ def _resolve_target_fips(us_states_cfg: list[str], st_lookup_csv: str) -> str:
 
 
 @cache
-def proc_state_lookup(data_path="/scif/apps/State_ST_fips.csv"):
+def proc_state_lookup(data_path=DEFAULT_ST_LOOKUP):
     """
     Create some useful lookup dictionaries from a data csv with . . .
     State,ST,fips
@@ -688,7 +696,7 @@ def proc_state_lookup(data_path="/scif/apps/State_ST_fips.csv"):
 
     return state_to_stfips, state_to_state_abbr, stfips_to_state_abbr, stfips_to_state
 
-def state_labels(label_in,label,label_out,data_path="/scif/apps/State_ST_fips.csv"):
+def state_labels(label_in,label,label_out,data_path=DEFAULT_ST_LOOKUP):
 
     mapping = pd.read_csv(data_path, header=None, dtype={"2":str})
     mapping[2] = mapping[2].astype(str).str.zfill(2)
@@ -721,10 +729,10 @@ def main(
     hhs_subplot_grid_csv:  Annotated[str, typer.Option(help="HHS subplot grid csv path")] = None,
     indir: Annotated[str, typer.Option(help="input directory")] = None,
     outdir: Annotated[str, typer.Option(help="output directory")] = None,
-    config: Annotated[str, typer.Option(help="json config file path")] = "vtp_config.json",
+    config: Annotated[str, typer.Option(help="json config file path")] = None,
     ):
 
-    config_path = Path(config)
+    config_path = Path(config) if config is not None else None
 
     config_default = {
         "us_states": ["HHS_GRID", "VA", "US_GRID"],
@@ -735,16 +743,16 @@ def main(
         "vlopt_window_weeks": 12,
         "num_weeks_to_plot": "26",
         "last_date": date.today().isoformat(),
-        "st_lookup_csv": "/scif/apps/State_ST_fips.csv",
-        "us_subplot_grid_csv": "/scif/apps/us_subplot_grid.csv",
-        "hhs_subplot_grid_csv": "/scif/apps/hhs_subplot_grid.csv",
-        "indir": "/scif/data/VTP_pull",
-        "outdir": "/scif/data/VTP_plot_variant",
+        "st_lookup_csv": DEFAULT_ST_LOOKUP,
+        "us_subplot_grid_csv": DEFAULT_US_GRID,
+        "hhs_subplot_grid_csv": DEFAULT_HHS_GRID,
+        "indir": DEFAULT_INDIR,
+        "outdir": DEFAULT_OUTDIR,
     }
 
     print(f"{Path.cwd()=}    {config_path=}")
     config = config_default.copy()
-    if config_path.exists():
+    if config_path is not None and config_path.exists():
         print(f"Reading config: {str(config_path)}")
         with config_path.open() as fh:
             loaded_cfg = {k: v for k, v in json.load(fh).items() if v is not None and v != ""}

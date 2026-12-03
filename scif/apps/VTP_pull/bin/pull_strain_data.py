@@ -22,6 +22,11 @@ from typing_extensions import Annotated
 
 app = typer.Typer()
 
+APPS_DIR = Path('/scif/apps') if Path('/scif/apps').exists() else Path(__file__).resolve().parents[2]
+DEFAULT_ST_LOOKUP = str(APPS_DIR / 'State_ST_fips.csv')
+DEFAULT_OUTDIR = '/scif/data/VTP_pull' if Path('/scif/data').exists() else './data'
+
+
 vocs = (
     'B.1.1.7',
     'BA.1',
@@ -61,7 +66,7 @@ states = (
     )
 
 @cache
-def proc_state_lookup(data_path="/scif/apps/State_ST_fips.csv"):
+def proc_state_lookup(data_path=DEFAULT_ST_LOOKUP):
     """
     Create some useful lookup dictionaries from a data csv with . . .
     State,ST,fips
@@ -280,6 +285,7 @@ def alias_namespace(df, alias_dict):
     return df
 
 def run_spectrum(state_to_stfips):
+    state_to_stfips = dict(state_to_stfips)
     states_info=[]
     replace={"District of Columbia":"Washington DC"}
     for r,n in replace.items():
@@ -321,10 +327,10 @@ def run_outbreak(states):
 
 @app.command()
 def main(
-    st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = "/scif/apps/State_ST_fips.csv",
+    st_lookup_csv: Annotated[str, typer.Option(help="State, ST, fips csv path")] = DEFAULT_ST_LOOKUP,
     us_states: Annotated[str, typer.Option(help="(comma-separated list of )state abbreviation(s)")] = None,
     outdir: Annotated[str, typer.Option(help="output directory")] = None,
-    config: Annotated[str, typer.Option(help="json config file path")] = "vtp_config.json",
+    config: Annotated[str, typer.Option(help="json config file path")] = None,
 ):
     """
     VOCs for Omicron updated by Bryan on Sept 8th using "editors choice" from: https://cov-spectrum.org/explore/United%20States/AllSamples/Past6M
@@ -343,16 +349,18 @@ def main(
                     "total_count_rolling", "7 day rolling average of total samples sequenced on that day"
                     )
     """
-    config_path = Path(config)
-    config = dict()
-    if config_path.exists():
-        with config_path.open() as fh:
-            config = json.load(fh)
+    cfg = dict()
+    if config is not None:
+        config_path = Path(config)
+        if config_path.exists():
+            with config_path.open() as fh:
+                cfg = json.load(fh)
+    config = cfg
 
     if outdir:
         config["outdir"] = outdir
     else:
-        config.setdefault("outdir", "/scif/data/VTP_pull")
+        config.setdefault("outdir", DEFAULT_OUTDIR)
 
     if us_states:
         config["us_states"] = us_states.split(",")

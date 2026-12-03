@@ -14,7 +14,11 @@ import requests
 import json
 import time
 from statsmodels.stats.proportion import proportion_confint
-import pull_outbreak_info_strain_data
+import sys
+_pull_bin = Path(__file__).resolve().parents[2] / 'VTP_pull' / 'bin'
+if _pull_bin.exists() and str(_pull_bin) not in sys.path:
+    sys.path.insert(0, str(_pull_bin))
+import pull_strain_data
 
 from logging import getLogger, basicConfig
 
@@ -147,8 +151,8 @@ def get_state_time_series(state, strain="B.1.617.2"):
         #data = data.groupby("date")[["total_count", "total_count_rolling"]].mean()
         #data = pd.concat([data, summed], axis=1).reset_index()
         primary_strain=strain[0]
-        data=pull_outbreak_info_strain_data.alias_namespace(data, {primary_strain:strain[1:]})
-    data = pull_outbreak_info_strain_data.decorate_prevalence(data)
+        data=pull_strain_data.alias_namespace(data, {primary_strain:strain[1:]})
+    data = pull_strain_data.decorate_prevalence(data)
     data = data[(data.lineage == primary_strain)]
     #data = data[(data.lineage == strain) & (data.fips == state)].drop(columns=["fips", "lineage"]).reset_index(drop=True)
         
